@@ -805,7 +805,7 @@ const drawRules = DATA.drawRules;
       E: "#0B1226",
       M: "#8A4A3A",
       c: shade(persona.colour, 0.55),
-      w: "#FFC64A"
+      w: "#F4C452"
     };
   }
 
@@ -908,7 +908,7 @@ const drawRules = DATA.drawRules;
     ctx.strokeStyle = "#05070F";
     ctx.lineWidth = 14;
     ctx.strokeRect(inset, inset, W - inset * 2, H - inset * 2);
-    ctx.strokeStyle = "#FFC64A";
+    ctx.strokeStyle = "#F4C452";
     ctx.lineWidth = 6;
     ctx.strokeRect(inset + 12, inset + 12, W - (inset + 12) * 2, H - (inset + 12) * 2);
     const studs = [[inset + 12, inset + 12], [W - inset - 12, inset + 12], [inset + 12, H - inset - 12], [W - inset - 12, H - inset - 12]];
@@ -927,7 +927,7 @@ const drawRules = DATA.drawRules;
     const persona = player.persona;
     ctx.imageSmoothingEnabled = false;
 
-    ctx.fillStyle = "#1B2C5C";
+    ctx.fillStyle = "#0E2A1D";
     ctx.fillRect(0, 0, W, H);
 
     /* star specks */
@@ -939,10 +939,10 @@ const drawRules = DATA.drawRules;
 
     pixelFrame(ctx, W, H, 34);
 
-    pixelText(ctx, "THE LAITUMKHRAH OPEN", W / 2, 118, 26, "#FFC64A");
+    pixelText(ctx, "THE LAITUMKHRAH OPEN", W / 2, 118, 26, "#F4C452");
 
     /* avatar panel */
-    ctx.fillStyle = "#0F1A33";
+    ctx.fillStyle = "#123524";
     ctx.fillRect(390, 152, 300, 300);
     ctx.strokeStyle = "#05070F";
     ctx.lineWidth = 8;
@@ -961,7 +961,7 @@ const drawRules = DATA.drawRules;
       pixelText(ctx, stat.key, 210, y, 16, "#C4D2EE", "left");
       for (let s = 0; s < 5; s++) {
         const x = 430 + s * 90;
-        ctx.fillStyle = s < stat.v ? "#FFC64A" : "#1A2744";
+        ctx.fillStyle = s < stat.v ? "#F4C452" : "#1A2744";
         ctx.fillRect(x, y - 13, 76, 26);
         ctx.strokeStyle = "#05070F";
         ctx.lineWidth = 4;
@@ -973,7 +973,7 @@ const drawRules = DATA.drawRules;
 
     pixelText(ctx, "ORDERS " + player.answers.beer.toUpperCase() + " · CLOSES ON " + player.answers.drink.toUpperCase(), W / 2, 1090, 13, "#C4D2EE");
 
-    ctx.fillStyle = "#FFC64A";
+    ctx.fillStyle = "#F4C452";
     ctx.fillRect(W / 2 - 120, 1140, 240, 4);
 
     pixelText(ctx, player.name.toUpperCase(), W / 2, 1196, 14, "#F2F6FF");
@@ -1123,7 +1123,7 @@ const drawRules = DATA.drawRules;
     const H = frame.h;
     ctx.imageSmoothingEnabled = false;
 
-    ctx.fillStyle = "#1B2C5C";
+    ctx.fillStyle = "#0E2A1D";
     ctx.fillRect(0, 0, W, H);
 
     for (let i = 0; i < 70; i++) {
@@ -1142,14 +1142,14 @@ const drawRules = DATA.drawRules;
     ctx.strokeStyle = "#0A1526";
     ctx.lineWidth = 10;
     ctx.strokeRect(frame.photo.x - 5, frame.photo.y - 5, frame.photo.w + 10, frame.photo.h + 10);
-    ctx.strokeStyle = "#FFC64A";
+    ctx.strokeStyle = "#F4C452";
     ctx.lineWidth = 4;
     ctx.strokeRect(frame.photo.x - 12, frame.photo.y - 12, frame.photo.w + 24, frame.photo.h + 24);
 
     pixelText(ctx, "THE LAITUMKHRAH OPEN", W / 2, frame.head, frame.headSize, "#FFFDF6");
-    pixelText(ctx, "CHRISTMAS PUB CRAWL", W / 2, frame.sub, frame.subSize, "#FFC64A");
+    pixelText(ctx, "CHRISTMAS PUB CRAWL", W / 2, frame.sub, frame.subSize, "#F4C452");
 
-    ctx.fillStyle = "#FFC64A";
+    ctx.fillStyle = "#F4C452";
     ctx.fillRect(W / 2 - 70, frame.rule, 140, 5);
     ctx.fillStyle = "#E8384F";
     ctx.fillRect(W / 2 + 86, frame.rule - 4, 14, 14);
@@ -1375,11 +1375,9 @@ const drawRules = DATA.drawRules;
 
     body.innerHTML =
       '<div class="pub-hero">' +
-      '<div class="eyebrow">' + (isNow ? "Stop " + (i + 1) + " of " + PUBS.length : "Revisiting stop " + (i + 1)) + "</div>" +
+      (isNow ? "" : '<div class="eyebrow">Revisiting stop ' + (i + 1) + "</div>") +
       "<h1>" + esc(stop.name) + "</h1>" +
-      '<div class="pub-meta">' +
-      (stop.challenge ? '<span class="route-tag">' + esc(stop.challenge) + "</span>" : "") +
-      '<span class="eyebrow">' + esc(stop.drink) + "</span></div></div>" +
+      (stop.challenge ? '<div class="pub-meta"><span class="route-tag">' + esc(stop.challenge) + "</span></div>" : "") + "</div>" +
       '<div class="card section-gap drink-card">' +
       '<span class="drink-ico">◍</span>' +
       '<div class="drink-copy"><span>Order</span><b>' + esc(stop.order) + "</b></div></div>" +
@@ -1427,11 +1425,24 @@ const drawRules = DATA.drawRules;
 
   /* ---------------- roll ---------------- */
 
-  function photoThumb(p, small) {
+  function photoThumb(p, small, caption) {
     const team = DATA.getNight().teams.filter((t) => t.id === p.team)[0];
+    const label = caption || photoLabel(p, team);
     return '<figure class="shot' + (small ? " small" : "") + '">' +
-      (p.src ? '<img src="' + p.src + '" alt="' + esc(photoLabel(p, team)) + '">' : '<div class="shot-empty">no image</div>') +
-      '<figcaption>' + esc(photoLabel(p, team)) + "</figcaption></figure>";
+      (p.src ? '<img src="' + p.src + '" alt="' + esc(label) + '">' : '<div class="shot-empty">no image</div>') +
+      '<figcaption>' + esc(label) + "</figcaption></figure>";
+  }
+
+  /* on the roll the group heading already names the pub, so the caption under
+     each picture only has to say who and what */
+  function rollCaption(p, team) {
+    const who = team ? team.name : "";
+    if (p.kind === "round") return who;
+    if (p.kind === "shot") return who + " · shot";
+    if (p.kind === "break") return "Caught by " + who;
+    if (p.kind === "list") return PHOTOS[p.item] + " · " + who;
+    if (p.kind === "night") return "Shot of the night · " + who;
+    return who;
   }
 
   function renderRoll() {
@@ -1443,17 +1454,23 @@ const drawRules = DATA.drawRules;
     const html = [];
     html.push('<div class="roll-head"><div class="eyebrow">The roll</div>' +
       '<button class="ghost-btn" type="button" data-view="tally">Tally</button></div>');
-    html.push('<div class="tally-strip">' + DATA.getNight().teams.map((t, i) =>
-      '<div class="tally-chip"><span class="dot" style="background:' + teamColour(i) + '"></span>' +
-      '<b>' + teamPoints(t.id) + "</b><span>" + esc(t.name) + "</span></div>"
-    ).join("") + "</div>");
+
+    /* the photo list comes first: this is the screen you land on when you tap
+       "Photo list", and you are here to tick something off */
+    html.push('<div class="card" style="margin-top:14px"><div class="funnel-head">' +
+      '<span class="eyebrow">The photo list</span><span class="funnel-title">+' + POINTS.list + " each</span></div>" +
+      '<p class="lede" style="margin:6px 0 12px">Whole team in frame. Tap a team to take it.</p>' +
+      '<div class="photo-list">' + photoRowsHTML() + "</div></div>");
 
     const groups = [];
     PUBS.forEach((stop, i) => {
       const shots = DATA.listEntries().filter((p) => p.pub === i);
       if (shots.length) {
         groups.push('<div class="roll-group"><div class="roll-title">' + esc(stop.short) + "</div>" +
-          '<div class="shot-grid">' + shots.map((p) => photoThumb(p)).join("") + "</div></div>");
+          '<div class="shot-grid">' + shots.map((p) => {
+            const team = DATA.getNight().teams.filter((t) => t.id === p.team)[0];
+            return photoThumb(p, false, rollCaption(p, team));
+          }).join("") + "</div></div>");
       }
     });
     const loose = DATA.listEntries().filter((p) => p.pub == null);
@@ -1464,14 +1481,7 @@ const drawRules = DATA.drawRules;
     if (!groups.length) {
       groups.push('<p class="lede">Nothing on the roll yet. The first picture starts it.</p>');
     }
-    html.push(groups.join(""));
-
-    html.push('<div class="card section-gap"><div class="funnel-head">' +
-      '<span class="eyebrow">The photo list</span><span class="funnel-title">+' + POINTS.list + " each</span></div>" +
-      '<p class="lede" style="margin:6px 0 12px">Whole team in frame. Tap a team to take it.</p>' +
-      '<div class="photo-list">' + photoRowsHTML() + "</div></div>");
-
-    html.push('<div class="section-gap"><button class="btn primary" type="button" data-view="tally">See the tally</button></div>');
+    html.push('<div class="roll-gallery">' + groups.join("") + "</div>");
 
     body.innerHTML = html.join("");
   }
@@ -1506,7 +1516,7 @@ const drawRules = DATA.drawRules;
     const tie = ranked.filter((r) => r.points === top.points).length > 1;
     body.innerHTML =
       '<div class="pub-hero"><div class="eyebrow">' + (isComplete() ? "Full time" : "So far") + "</div>" +
-      "<h1>" + (tie ? "Level at the top" : esc(top.team.name) + " leads") + "</h1>" +
+      "<h1>" + (tie ? "Level at the top" : esc(top.team.name) + " on top") + "</h1>" +
       '<p class="lede">' + DATA.listEntries().length + " pictures on the roll.</p></div>" +
       '<div class="card section-gap"><div class="eyebrow">The count</div>' +
       '<div class="board" style="margin-top:12px">' + boardRows() + "</div></div>" +
@@ -1517,10 +1527,13 @@ const drawRules = DATA.drawRules;
       '<div class="pick-row">' + DATA.getNight().teams.map((t) =>
         '<button class="pick' + (photoOf("night", { team: t.id }) ? " is-won" : "") + '" type="button" data-capture="night" data-team="' + t.id + '">' +
         esc(t.name) + "</button>").join("") + "</div></div>" +
-      '<div class="pub-actions"><button class="btn ghost" type="button" data-view="roll">Back to the roll</button>' +
-      '<button class="btn ghost" type="button" data-reset>Start over</button></div>';
+      '<div class="pub-actions"><button class="btn ghost" type="button" data-reset>Start over</button></div>';
     const canvas = $("#scoreCanvas");
     if (canvas) { drawScoreCard(canvas); captureSaveBlob("score", canvas); }
+  }
+
+  function plural(n, word) {
+    return n + " " + word + (n === 1 ? "" : "s");
   }
 
   function boardRows() {
@@ -1528,8 +1541,8 @@ const drawRules = DATA.drawRules;
       '<div class="board-row' + (i === 0 ? " is-lead" : "") + '">' +
       '<span class="rank">' + (i + 1) + "</span>" +
       '<div class="bd-copy"><b>' + esc(row.team.name) + "</b><span>" +
-      row.pubs + " pub rounds · " + row.shots + " shots · " + row.breaks + " caught · " + row.photos + " list" +
-      (photoOf("night", { team: row.team.id }) ? " · shot of the night" : "") + "</span></div>" +
+      plural(row.pubs, "pub round") + " · " + plural(row.shots, "shot") + " · " + plural(row.breaks, "caught") + " · " +
+      plural(row.photos, "list") + (photoOf("night", { team: row.team.id }) ? " · shot of the night" : "") + "</span></div>" +
       '<span class="bd-pts">' + row.points + "</span></div>"
     ).join("");
   }
@@ -1547,20 +1560,20 @@ const drawRules = DATA.drawRules;
     canvas.width = W;
     canvas.height = H;
     const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#080B14";
+    ctx.fillStyle = "#07190F";
     ctx.fillRect(0, 0, W, H);
 
     pixelText(ctx, "THE LAITUMKHRAH OPEN", W / 2, 70, 30, "#F5C451");
-    pixelText(ctx, "THE NIGHT IN PICTURES", W / 2, 116, 15, "rgba(242,246,255,.55)");
+    pixelText(ctx, "THE NIGHT IN PICTURES", W / 2, 116, 15, "rgba(255,247,234,.55)");
 
     ranked.forEach((row, i) => {
       const y = 178 + i * 36;
       ctx.font = "600 25px ui-sans-serif, -apple-system, sans-serif";
       ctx.textAlign = "left";
-      ctx.fillStyle = i === 0 ? "#F5C451" : "#F2F6FF";
+      ctx.fillStyle = i === 0 ? "#F4C452" : "#FFF7EA";
       ctx.fillText((i + 1) + "  " + row.team.name, 60, y);
       ctx.textAlign = "right";
-      ctx.fillStyle = "#F2F6FF";
+      ctx.fillStyle = "#FFF7EA";
       ctx.fillText(row.points + " pts", W - 60, y);
     });
 
@@ -1570,7 +1583,7 @@ const drawRules = DATA.drawRules;
       const row = Math.floor(i / cols);
       const x = 60 + col * (cell + gap);
       const y = top + row * (cell + 52);
-      ctx.fillStyle = "#121A2C";
+      ctx.fillStyle = "#0E2A1D";
       ctx.fillRect(x, y, cell, cell);
       if (p.src) {
         const img = new Image();
@@ -1582,16 +1595,16 @@ const drawRules = DATA.drawRules;
         };
         img.src = p.src;
       } else {
-        pixelText(ctx, "NO PHOTO", x + cell / 2, y + cell / 2, 11, "rgba(242,246,255,.35)");
+        pixelText(ctx, "NO PHOTO", x + cell / 2, y + cell / 2, 11, "rgba(255,247,234,.35)");
       }
       const team = DATA.getNight().teams.filter((t) => t.id === p.team)[0];
       ctx.textAlign = "left";
       ctx.font = "500 17px ui-sans-serif, -apple-system, sans-serif";
-      ctx.fillStyle = "rgba(242,246,255,.7)";
+      ctx.fillStyle = "rgba(255,247,234,.72)";
       ctx.fillText(photoLabel(p, team), x + 2, y + cell + 26);
     });
 
-    pixelText(ctx, "LAITUMKHRAH · SHILLONG · CHRISTMAS", W / 2, H - 34, 12, "rgba(196,210,238,.5)");
+    pixelText(ctx, "LAITUMKHRAH · SHILLONG · CHRISTMAS", W / 2, H - 34, 12, "rgba(255,247,234,.45)");
   }
 
   function photoLabel(p, team) {
@@ -1790,16 +1803,20 @@ const drawRules = DATA.drawRules;
 
       /* only the pub you are at and the one you walk to are ever named */
       if (isHere || isNext) {
-        ctx.font = (isHere ? "600 15px " : "500 13px ") + "ui-sans-serif, -apple-system, sans-serif";
+        const k = 1 / Math.max(cam.z, 0.25);
         ctx.textAlign = "center";
         ctx.textBaseline = "top";
-        ctx.fillStyle = isHere ? "#F2F6FF" : "rgba(242,246,255,.62)";
-        ctx.fillText(isHere ? PUBS[i].short : PUBS[i].short, node.x, node.y + 22);
+        ctx.shadowColor = "rgba(0,0,0,.85)";
+        ctx.shadowBlur = 8 * k;
+        ctx.font = (isHere ? "700 " : "600 ") + Math.round((isHere ? 15 : 13.5) * k) + "px ui-sans-serif, -apple-system, sans-serif";
+        ctx.fillStyle = isHere ? "#FFF7EA" : "rgba(255,247,234,.80)";
+        ctx.fillText(PUBS[i].short, node.x, node.y + 22 * k);
         if (isHere && PUBS[i].challenge) {
-          ctx.fillStyle = "rgba(245,196,81,.85)";
-          ctx.font = "500 11px ui-sans-serif, -apple-system, sans-serif";
-          ctx.fillText(PUBS[i].challenge, node.x, node.y + 40);
+          ctx.fillStyle = "rgba(245,196,81,.95)";
+          ctx.font = "600 " + Math.round(11.5 * k) + "px ui-sans-serif, -apple-system, sans-serif";
+          ctx.fillText(PUBS[i].challenge, node.x, node.y + 40 * k);
         }
+        ctx.shadowBlur = 0;
       }
     });
 
@@ -1869,7 +1886,7 @@ const drawRules = DATA.drawRules;
         canvas.width = W;
         canvas.height = H;
         const ctx = canvas.getContext("2d");
-        ctx.fillStyle = "#080B14";
+        ctx.fillStyle = "#07190F";
         ctx.fillRect(0, 0, W, H);
         const px = 48, py = 48, pw = W - 96, ph = 1010;
         drawCover(ctx, img, px, py, pw, ph);
