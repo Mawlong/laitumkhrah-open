@@ -1238,10 +1238,9 @@ const drawRules = DATA.drawRules;
       return;
     }
     $("#introOverlay").hidden = true;
-    howStage = "names";
+    if (!DATA.getRoom()) DATA.joinRoom("");
+    howStage = "room";
     renderHow();
-    const f = $("#playerName");
-    if (f) f.focus();
   }
 
   function renderHow() {
@@ -1276,7 +1275,6 @@ const drawRules = DATA.drawRules;
         '<div class="player-list" id="playerList"></div>');
       html.push('<button class="btn primary play" type="button" data-draw' +
         (DATA.getNight().players.length < 4 ? " disabled" : "") + ">Draw the teams</button>");
-      html.push('<button class="btn quiet" type="button" data-join-link>I have a code</button>');
     } else if (howStage === "join") {
       html.push('<div class="join-card">' +
         '<input id="roomCode" placeholder="Room code" maxlength="6" autocomplete="off" autocapitalize="characters" enterkeyhint="go">' +
@@ -1286,7 +1284,8 @@ const drawRules = DATA.drawRules;
         '<div class="room-kicker">Room code</div>' +
         '<div class="room-code">' + esc(DATA.getRoom() || "—") + "</div>" +
         '<p class="room-line">Everyone else types this in.</p>' +
-        '<button class="btn primary play" type="button" data-continue>Start the crawl</button></div>');
+        '<button class="btn primary play" type="button" data-continue>Add names</button>' +
+        '<button class="btn quiet" type="button" data-join-link>I have a code</button></div>');
     }
 
     if (howStage !== "room" && howStage !== "join") {
@@ -1987,7 +1986,13 @@ const drawRules = DATA.drawRules;
       toast("Room " + code);
       return;
     }
-    if (hit("data-continue")) { setView("map"); return; }
+    if (hit("data-continue")) {
+      howStage = "names";
+      renderHow();
+      const f = $("#playerName");
+      if (f) f.focus();
+      return;
+    }
 
     const rm = hit("data-remove-player");
     if (rm) { event.stopPropagation(); removePlayer(rm.dataset.removePlayer); return; }
@@ -2008,7 +2013,7 @@ const drawRules = DATA.drawRules;
 
     if (hit("data-draw")) {
       const drawn = DATA.drawTeams();
-      if (drawn) { howStage = "room"; renderAll(); }
+      if (drawn) { howStage = "idle"; renderAll(); setView("map"); }
       else toast("Four players at least. Get the others on the list first.");
       return;
     }
