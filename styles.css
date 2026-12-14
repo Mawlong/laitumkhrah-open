@@ -917,3 +917,127 @@ body.stage-tight .join-card { margin-top: 0; }
 
 /* stage overrides win over the splash rules above: room code and join are just the card */
 body.stage-tight .hero-shot { display: none; }
+
+/* ============================================================
+   FLAT PASS. Leon called the stop on decoration.
+   One flat background, flat cards, hairline rules, one accent on
+   the one primary action. Nothing here adds a layer back.
+   ============================================================ */
+
+:root {
+  --bg: #101312;
+  --bg-2: #171B19;
+  --card: #171B19;
+  --card-2: #1D2220;
+  --line: rgba(255, 255, 255, .10);
+  --line-strong: rgba(255, 255, 255, .20);
+  --ink: #F1F4F2;
+  --dim: #9EA8A2;
+  --dim-2: #7C8781;
+  --gold: #E8B84B;
+  --gold-deep: #E8B84B;
+  --red: #E06A5A;
+  --mint: #7FBF9B;
+  --violet: #C0A27A;
+  --radius: 12px;
+}
+
+/* no gradients, glows, shadows or blur anywhere */
+*, *::before, *::after {
+  background-image: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  filter: none !important;
+}
+
+body, body.on-landing {
+  background: var(--bg) !important;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+/* the tree and the baubles are gone */
+.hero-shot, .hero-tag, .ornaments, .swipe-pill, .swipe-btn, .swipe-text,
+.intro-art, .tag-dot, .mc-ico, .tab-ico, .ch-label, .map-hint i { display: none !important; }
+
+/* type: heading, body, label. Three sizes, no tricks. */
+h1, .land-name, .h1, .intro-line, .room-code, .pub-name, .board-title {
+  font-family: var(--body) !important;
+  font-size: 22px !important;
+  line-height: 1.25 !important;
+  letter-spacing: 0 !important;
+  font-weight: 700 !important;
+  text-transform: none !important;
+}
+body, p, li, .lede, .land-line, .room-line, .body-text { font-size: 15px !important; letter-spacing: 0 !important; }
+.eyebrow, .room-kicker, .stop-chip, .mini-chip, .roll-title, .ph-text, .lb-sub,
+.tab span:last-child, .label, .board-note, .ph-chip {
+  font-size: 12px !important; letter-spacing: 0 !important; text-transform: none !important; font-weight: 600 !important;
+}
+.land-line, .room-line, .lede, .board-note, .map-hint { color: var(--dim) !important; }
+
+/* flat surfaces: a hairline and a plain fill, never a shadow */
+[class*="card"], .glass, .challenge, .rule-card, .pub-hero, .roll-group, .night-card,
+.tally-row, .team-row, .label-row, .player-list, .board, .sheet, .overlay > * {
+  background: var(--card) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius) !important;
+}
+.overlay { background: rgba(0, 0, 0, .72) !important; }
+.sheet { border-radius: var(--radius) !important; }
+
+/* chips and pills become plain labels with a hairline */
+.stop-chip, .mini-chip, .ph-chip, .roll-title {
+  background: transparent !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 8px !important;
+  color: var(--dim) !important;
+  padding: 3px 8px !important;
+  box-shadow: none !important;
+}
+.ph-chip { width: auto !important; min-width: 34px !important; height: 30px !important; border-radius: 8px !important; }
+.mini-chip b { font-size: 15px !important; }
+
+/* buttons: one accent, on the primary action only */
+.btn {
+  border-radius: 10px !important;
+  border: 1px solid var(--line-strong) !important;
+  background: transparent !important;
+  color: var(--ink) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  padding: 13px 16px !important;
+}
+.btn.primary, .btn.play, .tab.is-active {
+  background: var(--gold) !important;
+  border-color: var(--gold) !important;
+  color: #14110A !important;
+}
+.btn.ghost, .btn.quiet { color: var(--dim) !important; border-color: transparent !important; background: transparent !important; }
+
+/* tab bar: a plain bar on the bottom edge, text only */
+.tabs {
+  left: 0 !important; right: 0 !important; width: 100% !important;
+  bottom: 0 !important; border-radius: 0 !important;
+  background: #141715 !important;
+  border: 0 !important; border-top: 1px solid var(--line) !important;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+  gap: 0 !important;
+}
+.tab { border-radius: 8px !important; font-size: 12px !important; padding: 10px 6px !important; color: var(--dim) !important; }
+.tab.is-active { color: #14110A !important; }
+
+/* the splash: name, line, button, and the button does the work */
+body.on-landing #main { padding: max(16px, env(safe-area-inset-top, 0px)) 20px calc(16px + env(safe-area-inset-bottom, 0px)) !important; }
+body.on-landing #howBody { min-height: 0 !important; display: block !important; }
+body.on-landing .land { display: block !important; padding-top: 22vh; }
+body.on-landing .land-name { font-size: 26px !important; max-width: none !important; }
+body.on-landing .land-line { margin: 10px 0 24px !important; max-width: 34ch !important; white-space: normal !important; }
+body.on-landing .land .btn.play { width: 100% !important; }
+
+/* the room and join stages keep their single card */
+body.stage-tight .land { padding-top: 12vh; }
