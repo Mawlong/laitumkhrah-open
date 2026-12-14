@@ -1526,7 +1526,7 @@ const drawRules = DATA.drawRules;
       '<div class="board-row' + (i === 0 ? " is-lead" : "") + '">' +
       '<span class="rank">' + (i + 1) + "</span>" +
       '<div class="bd-copy"><b>' + esc(row.team.name) + "</b><span>" +
-      plural(row.pubs, "pub round") + " · " + plural(row.shots, "shot") + " · " + plural(row.breaks, "caught") + " · " +
+      plural(row.pubs, "pub round") + " · " + plural(row.shots, "shot") + " · " + row.breaks + " caught · " +
       plural(row.photos, "list") + (photoOf("night", { team: row.team.id }) ? " · shot of the night" : "") + "</span></div>" +
       '<span class="bd-pts">' + row.points + "</span></div>"
     ).join("");
