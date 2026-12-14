@@ -691,7 +691,7 @@
           (PTS[mine][0] / 340 * 100).toFixed(2) + '%;top:' + (PTS[mine][1] / 410 * 100).toFixed(2) + '%"></button>'
         : "") +
       '</div>' +
-      openBtn || '<p class="small" style="margin:0;text-align:center">' + line + '</p>' +
+      (openBtn || '<p class="small" style="margin:0;text-align:center">' + line + '</p>') +
       nav("map") +
       '</div>';
   }
