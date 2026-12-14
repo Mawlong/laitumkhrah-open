@@ -985,7 +985,7 @@ const drawRules = DATA.drawRules;
     const pill = $("#stopPill");
     if (!isDrawn()) {
       bar.innerHTML = "";
-      pill.hidden = true;
+      if (pill) pill.hidden = true;
       $("#brandSub").textContent = "Christmas pub crawl";
       return;
     }
@@ -998,9 +998,8 @@ const drawRules = DATA.drawRules;
         (pics ? '<i class="chip-ph">' + pics + "</i>" : "") +
         "</button>";
     }).join("");
-    pill.hidden = false;
-    pill.textContent = isComplete() ? "Full time" : (currentHoleIndex() + 1) + " / " + PUBS.length;
-    $("#brandSub").textContent = isComplete() ? "Full time" : "Christmas pub crawl";
+    if (pill) { pill.hidden = true; }
+    $("#brandSub").textContent = isComplete() ? "Full time" : "Stop " + (currentHoleIndex() + 1) + " of " + PUBS.length;
     if (animate) {
       DATA.getNight().teams.forEach((t) => {
         const pts = teamPoints(t.id);
