@@ -1311,7 +1311,7 @@ const drawRules = DATA.drawRules;
          one pill at the bottom. Nothing else. */
       html.push('<h1 class="land-name">Time for the<br>Laitumkhrah Open</h1>' +
         '<p class="land-line">Six pubs. One photo each.</p>' +
-        '<div class="hero-shot"><img src="hero.jpg?v=3" alt="A Christmas tree in the lobby"></div>' +
+        '<div class="hero-shot"><img src="hero-tree.jpg?v=1" alt="A Christmas tree in the lobby"></div>' +
         '<button class="swipe-pill" type="button" data-play>' +
         '<span class="swipe-btn" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" ' +
         'stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' +
