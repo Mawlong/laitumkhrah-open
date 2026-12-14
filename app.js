@@ -1732,26 +1732,79 @@
     cardPlayer = player;
     const canvas = $("#faceCanvas");
     drawFaceCard(canvas, player);
+    captureSaveBlob("card", canvas);
     $("#cardOverlay").hidden = false;
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
-        if (cardPlayer === player) drawFaceCard(canvas, player);
+        if (cardPlayer === player) {
+          drawFaceCard(canvas, player);
+          captureSaveBlob("card", canvas);
+        }
       });
     }
   }
 
-  function downloadCanvas(canvas, filename, savedMessage) {
+  /* Saving an image on a phone.
+     iOS Safari ignores <a download> for images, so the file lands in Files or
+     nowhere. Handing the PNG to the share sheet instead puts "Save Image" one
+     tap from Photos. The PNG is captured when the canvas is drawn so the share
+     call happens inside the tap Safari requires; the download stays as the
+     fallback for desktop and anywhere sharing is unavailable. */
+  const saveBlobs = { photo: null, card: null };
+
+  function captureSaveBlob(kind, canvas) {
+    if (!canvas || !canvas.toBlob) return;
+    canvas.toBlob((blob) => {
+      if (blob) saveBlobs[kind] = blob;
+    }, "image/png");
+  }
+
+  function canShareFile(file) {
+    try {
+      return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [file] }));
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+
+  function saveImage(kind, canvas, filename) {
+    const label = kind === "card" ? "Card" : "Photo";
+    const download = (blob) => {
+      downloadBlob(blob, filename);
+      toast(label + " downloaded");
+    };
+    const share = (blob) => {
+      const file = new File([blob], filename, { type: "image/png" });
+      if (!canShareFile(file)) return false;
+      navigator.share({ files: [file], title: "The Laitumkhrah Open" }).then(
+        () => toast(label + " saved to your photos"),
+        (err) => {
+          /* closing the share sheet is not a save, and not an error either */
+          if (err && err.name === "AbortError") return;
+          download(blob);
+        }
+      );
+      return true;
+    };
+
+    const cached = saveBlobs[kind];
+    if (cached && share(cached)) return;
     canvas.toBlob((blob) => {
       if (!blob) { toast("Couldn't make the image. Try again."); return; }
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-      toast(savedMessage || "Saved. Check your downloads.");
+      saveBlobs[kind] = blob;
+      if (share(blob)) return;
+      download(blob);
     }, "image/png");
   }
 
@@ -1971,6 +2024,7 @@
 
     pixelText(ctx, "LAITUMKHRAH · SHILLONG", W / 2, frame.foot, frame.footSize, "rgba(196,210,238,.7)");
 
+    captureSaveBlob("photo", canvas);
     $("#savePhoto").disabled = !photoImage;
   }
 
@@ -1986,7 +2040,7 @@
 
   $("#saveCard").addEventListener("click", () => {
     if (!cardPlayer) { toast("Open a card first."); return; }
-    downloadCanvas($("#faceCanvas"), "laitumkhrah-" + slug(cardPlayer.persona.nick) + ".png", "Card saved. Check your downloads.");
+    saveImage("card", $("#faceCanvas"), "laitumkhrah-" + slug(cardPlayer.persona.nick) + ".png");
   });
   $("#cardDone").addEventListener("click", () => { $("#cardOverlay").hidden = true; });
 
@@ -2042,7 +2096,7 @@
 
   $("#savePhoto").addEventListener("click", () => {
     if (!photoImage) { toast("Choose a photo first."); return; }
-    downloadCanvas($("#photoCanvas"), "laitumkhrah-open-" + photoFormat + ".png", "Photo saved. Check your downloads.");
+    saveImage("photo", $("#photoCanvas"), "laitumkhrah-open-" + photoFormat + ".png");
   });
 
   window.refreshPhotoFrame = drawPhotoFrame;
