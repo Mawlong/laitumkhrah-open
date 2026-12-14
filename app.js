@@ -313,7 +313,7 @@
   /* ---------------- screens ---------------- */
 
   function nav(active) {
-    return '<div class="seg">' +
+    return '<div class="nav">' +
       ['bar', 'board', 'album'].map((v) =>
         '<button class="' + (active === v ? 'on' : '') + '" data-act="tab" data-view="' + v + '">' +
         (v === 'bar' ? 'Bar' : v === 'board' ? 'Board' : 'Photos') + '</button>'
@@ -374,7 +374,6 @@
 
     return '<div class="screen">' +
       '<div class="top"><h2>Lobby 🎅</h2><span class="spacer"></span><span class="pill">Room <b style="margin-left:4px">' + esc(S.room) + '</b></span></div>' +
-      '<div class="card"><div class="label">You are</div><p style="margin:4px 0 0;font-weight:700">' + esc(S.me.n) + '</p></div>' +
       '<div class="card"><div class="label">In the room (' + players.length + ')</div><div class="rows">' + rows + '</div></div>' +
       hostBlock +
       '<button class="quiet" data-act="leave">Leave this room</button>' +
@@ -666,7 +665,7 @@
         await push({ e: "start", teams: teams });
         return;
       }
-      if (name === "tab") { S.view = data.view; S.panel = null; return paint(); }
+      if (name === "tab") { S.view = data.view; S.panel = null; S.targetTeam = null; return paint(); }
       if (name === "goBar") { S.view = "bar"; return paint(); }
       if (name === "nextBar") { S.view = "bar"; S.unlockDraft = ""; await pull(true); return; }
       if (name === "unlock") {
@@ -779,6 +778,7 @@
     if (S.error) html = '<div class="warn" style="margin-bottom:12px">' + esc(S.error) + '</div>' + html;
     if (S.busy) html = '<div class="warn" style="margin-bottom:12px">Saving the picture…</div>' + html;
 
+    document.body.classList.toggle("in-room", html.indexOf('class="nav"') >= 0);
     app.innerHTML = html + '<input type="file" id="shotFile" accept="image/*" capture="environment" class="hide">';
     const f = document.getElementById("shotFile");
     if (f) f.addEventListener("change", onFile);
