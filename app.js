@@ -803,8 +803,8 @@
     const focusId = document.activeElement && document.activeElement.id;
     let html = "";
 
-    if (!S.me || S.view === "land") html = viewLand();
-    else if (S.view === "join") html = viewJoin();
+    if (S.view === "join") html = viewJoin();
+    else if (!S.me || S.view === "land") html = viewLand();
     else if (!D.started) html = viewLobby();
     else if (S.view === "board") html = viewBoard();
     else if (S.view === "album") html = viewAlbum();
