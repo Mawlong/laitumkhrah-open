@@ -1554,8 +1554,7 @@ const drawRules = DATA.drawRules;
     if (index > DATA.night().hole) {
       if (index > DATA.night().hole + 1) { toast("That pub is further down the route."); return; }
       const from = { x: marker.x, y: marker.y };
-      DATA.night().hole = index;
-      save();
+      DATA.setHole(index);
       renderChrome(true);
       setView("map");
       marker.x = from.x; marker.y = from.y;
@@ -1636,8 +1635,7 @@ const drawRules = DATA.drawRules;
     if (!name) { toast("A name first."); return; }
     if (DATA.night().players.length >= 12) { toast("Twelve is the limit. That is already a party."); return; }
     const answers = randomAnswers();
-    DATA.night().players.push({ id: uid(), name: name, answers: answers, persona: buildPersona(name, answers) });
-    save();
+    DATA.addPlayer({ id: uid(), name: name, answers: answers, persona: buildPersona(name, answers) });
     renderHow();
     const again = $("#playerName");
     if (again) again.focus();
@@ -1657,17 +1655,14 @@ const drawRules = DATA.drawRules;
 
   function removePlayer(id) {
     if (isDrawn()) { toast("Teams are drawn. Start over to change the players."); return; }
-    DATA.night().players = DATA.night().players.filter((p) => p.id !== id);
-    save();
+    DATA.removePlayer(id);
     renderHow();
   }
 
   function resetNight() {
     confirmDialog("Start over?", "This clears the players, the teams, the pictures and every point on this phone.", "Clear it all").then((yes) => {
       if (!yes) return;
-      state = blank();
-      DATA.night().rules = drawRules();
-      save();
+      DATA.reset();
       lastPoints = {};
       renderAll();
       setView("how");
@@ -1695,8 +1690,7 @@ const drawRules = DATA.drawRules;
 
     const size = hit("data-size");
     if (size) {
-      DATA.night().teamSize = Number(size.dataset.size) === 3 ? 3 : 2;
-      save();
+      DATA.setTeamSize(size.dataset.size);
       renderHow();
       return;
     }
