@@ -2,6 +2,8 @@
 
 A Christmas pub crawl in eight holes, played on one phone.
 
+Live at <https://mawlong.github.io/laitumkhrah-open/>.
+
 Static site: `index.html`, `styles.css`, `app.js`. No build step, no backend, no accounts.
 Every score, player and team is kept in that browser's `localStorage`, so the night
 lives on the phone that runs the card.
