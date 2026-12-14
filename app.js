@@ -699,12 +699,13 @@
       if (name === "pickPhrase") { S.phrase = data.p; return paint(); }
       if (name === "addPenalty") {
         if (!S.targetTeam) return paint();
+        const target = S.targetTeam;
+        S.panel = null; S.targetTeam = null;
         await push({
           e: "penalty", id: uuid(), by: S.me.p, byTeam: S.myTeam.id,
-          against: S.targetTeam, kind: S.penaltyKind,
+          against: target, kind: S.penaltyKind,
           label: S.penaltyKind === "phrase" ? (S.phrase || "Besht") : "wrong hand"
         });
-        S.panel = null; S.targetTeam = null;
         return;
       }
       if (name === "undoPenalty") { await push({ e: "penalty_off", id: data.id, by: S.me.p }); return; }
@@ -712,11 +713,12 @@
       if (name === "addBonus") {
         if (!S.targetTeam) return paint();
         const pts = Number(data.points) || 1;
+        const to = S.targetTeam;
+        S.panel = null; S.targetTeam = null;
         await push({
           e: "bonus", id: uuid(), by: S.me.p, byTeam: S.myTeam.id,
-          to: S.targetTeam, points: pts, label: pts === SCORE.shot ? "the shot" : "bonus"
+          to: to, points: pts, label: pts === SCORE.shot ? "the shot" : "bonus"
         });
-        S.panel = null; S.targetTeam = null;
         return;
       }
       if (name === "saveAll") {
