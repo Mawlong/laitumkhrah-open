@@ -1449,7 +1449,6 @@ const drawRules = DATA.drawRules;
       const e = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
       marker.x = travelJob.from.x + (travelJob.to.x - travelJob.from.x) * e;
       marker.y = travelJob.from.y + (travelJob.to.y - travelJob.from.y) * e;
-      camTo.x = marker.x; camTo.y = marker.y;
       if (t >= 1) {
         const cb = travelJob.done;
         travelJob = null;
@@ -1459,10 +1458,26 @@ const drawRules = DATA.drawRules;
 
     const W = rect.width;
     const H = rect.height;
-    const halfW = W / 2 / camTo.z;
-    const halfH = H / 2 / camTo.z;
-    camTo.x = MAP.w > halfW * 2 ? Math.min(MAP.w - halfW, Math.max(halfW, camTo.x)) : MAP.w / 2;
-    camTo.y = MAP.h > halfH * 2 ? Math.min(MAP.h - halfH, Math.max(halfH, camTo.y)) : MAP.h / 2;
+
+    /* frame the whole route across the card, then settle on the stop you are at
+       and the one you walk to, keeping both comfortably inside the frame */
+    const nodeXs = NODES.map((n) => n.x);
+    const nodeYs = NODES.map((n) => n.y);
+    const routeMinX = Math.min.apply(null, nodeXs);
+    const routeMaxX = Math.max.apply(null, nodeXs);
+    const routeMinY = Math.min.apply(null, nodeYs);
+    const routeMaxY = Math.max.apply(null, nodeYs);
+    const fitZ = Math.max(0.42, Math.min(1.45, W / (routeMaxX - routeMinX + 96)));
+    camTo.z = fitZ;
+
+    const halfW = W / 2 / fitZ;
+    const halfH = H / 2 / fitZ;
+    const focusY = (nodeAt(currentHoleIndex()).y + nodeAt(currentHoleIndex() + 1).y) / 2;
+    const lowY = routeMinY + halfH - 34;
+    const highY = routeMaxY - halfH + 34;
+    camTo.y = lowY <= highY ? Math.min(highY, Math.max(lowY, focusY)) : (routeMinY + routeMaxY) / 2;
+    camTo.x = (routeMinX + routeMaxX) / 2;
+    if (halfW * 2 < MAP.w) camTo.x = Math.min(MAP.w - halfW, Math.max(halfW, camTo.x));
 
     cam.x += (camTo.x - cam.x) * 0.14;
     cam.y += (camTo.y - cam.y) * 0.14;
