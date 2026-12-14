@@ -234,8 +234,8 @@
       const sheet = overlay.querySelector(".sheet");
       if (sheet) {
         need = Math.max(need, vh - sheet.getBoundingClientRect().top + 12);
-        /* never let a tall sheet push the toast up onto the heading block */
-        need = Math.min(need, Math.round(vh * 0.4));
+        /* a very tall sheet must not push the toast up into the tab bar */
+        need = Math.min(need, vh - 140);
       }
     }
     node.style.setProperty("--toast-bottom", Math.round(need) + "px");
