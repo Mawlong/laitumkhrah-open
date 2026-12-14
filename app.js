@@ -1786,17 +1786,21 @@ const drawRules = DATA.drawRules;
       /* only the pub you are at and the one you walk to are ever named */
       if (isHere || isNext) {
         const k = 1 / Math.max(cam.z, 0.25);
+        /* a label never runs off the bottom of the card: it flips above the node */
+        const screenY = H / 2 + (node.y - cam.y) * cam.z;
+        const below = screenY < H - 48;
         ctx.textAlign = "center";
-        ctx.textBaseline = "top";
+        ctx.textBaseline = below ? "top" : "bottom";
         ctx.shadowColor = "rgba(0,0,0,.85)";
         ctx.shadowBlur = 8 * k;
         ctx.font = (isHere ? "700 " : "600 ") + Math.round((isHere ? 15 : 13.5) * k) + "px ui-sans-serif, -apple-system, sans-serif";
         ctx.fillStyle = isHere ? "#FFF7EA" : "rgba(255,247,234,.80)";
-        ctx.fillText(PUBS[i].short, node.x, node.y + 22 * k);
+        const nameY = node.y + (below ? 22 : -20) * k;
+        ctx.fillText(PUBS[i].short, node.x, nameY);
         if (isHere && PUBS[i].challenge) {
           ctx.fillStyle = "rgba(245,196,81,.95)";
           ctx.font = "600 " + Math.round(11.5 * k) + "px ui-sans-serif, -apple-system, sans-serif";
-          ctx.fillText(PUBS[i].challenge, node.x, node.y + 40 * k);
+          ctx.fillText(PUBS[i].challenge, node.x, nameY + (below ? 18 : -18) * k);
         }
         ctx.shadowBlur = 0;
       }
