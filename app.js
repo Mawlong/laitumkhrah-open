@@ -964,6 +964,7 @@ const drawRules = DATA.drawRules;
   }
 
   function setView(name) {
+    document.body.classList.toggle("on-landing", name === "how" && !isDrawn());
     $$(".view").forEach((v) => v.classList.toggle("is-active", v.id === "view-" + name));
     $$(".tab").forEach((t) => t.classList.toggle("is-active", t.dataset.view === name));
     if (name === "map") startMap();
@@ -1085,6 +1086,7 @@ const drawRules = DATA.drawRules;
     html.push("</div>");
     body.innerHTML = html.join("");
     renderPlayerList();
+    document.body.classList.toggle("on-landing", !drawn);
     if (typed && $("#playerName")) $("#playerName").value = typed;
   }
 
