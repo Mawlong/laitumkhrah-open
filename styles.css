@@ -309,7 +309,7 @@ body.land #app { max-width: none; padding: 0; }
 .ready-team { font-size: 20px; font-weight: 700; color: var(--pine-soft, #9BD6AE); margin: 0; text-align: center; }
 
 /* the route is a drawn map */
-.scores { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0; }
+.scores { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
 .scores::-webkit-scrollbar { display: none; }
 .score {
   flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
@@ -318,6 +318,9 @@ body.land #app { max-width: none; padding: 0; }
 }
 .score b { font-weight: 700; }
 .score.me { border-color: var(--red); }
+.screen.mid .midwrap { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+.screen.midcol { justify-content: center; }
+.midwrap > button { flex: 0 0 auto; }
 .mapcard {
   position: relative; flex: 1 1 auto; min-height: 230px; display: flex; overflow: hidden;
   border: 1px solid var(--line); border-radius: var(--radius); background: #08150F;
@@ -356,11 +359,10 @@ button.primary:active, button.primary.demo-pressed { background-color: #E8574A; 
 .tdot {
   display: inline-grid; place-items: center; flex: 0 0 auto;
   width: 20px; height: 20px; border-radius: 50%;
-  background: var(--tc, #56B4E9); color: #08150F;
-  font-size: 11px; font-weight: 800; font-style: normal;
+  background: var(--tc, #56B4E9); font-style: normal;
   margin-right: 7px; vertical-align: -4px;
 }
-.tdot.big { width: 26px; height: 26px; font-size: 14px; margin-right: 9px; vertical-align: -6px; }
+.tdot.big { width: 26px; height: 26px; margin-right: 9px; vertical-align: -6px; }
 .score { position: relative; }
 .score.me { border-color: var(--tc); box-shadow: inset 0 0 0 1px var(--tc); }
 .row.mine { box-shadow: inset 0 0 0 1px var(--tc); border-radius: 10px; }

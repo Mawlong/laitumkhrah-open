@@ -23,7 +23,7 @@
     { name: "Roma", shot: true, drink: ["One shot of whiskey"] }
   ];
 
-  const SCORE = { bar: 2, shot: 3, hand: 0.2, phrase: 0.2, letter: 2 };
+  const SCORE = { bar: 2, shot: 3, hand: 1, phrase: 1, letter: 2 };
 
   /* one colour per team, so a player can see whose phone they are holding.
      No gold (the lit stop owns that), and no red/green pair: blue, pink, violet, teal. */
@@ -72,7 +72,7 @@
   const app = document.getElementById("app");
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const round1 = (n) => Math.round(n * 10) / 10;
-  const fmt = (n) => (Math.round(n * 10) / 10).toFixed(1).replace(/\.0$/, "");
+  const fmt = (n) => String(Math.round(n));
 
   function uuid() {
     try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) {}
@@ -306,7 +306,6 @@
     d.shots.forEach((s) => { if (s.team === teamId) pts += SCORE.shot; });
     d.penalties.forEach((x) => {
       if (x.against === teamId) pts -= SCORE[x.kind] || SCORE.hand;
-      if (x.byTeam === teamId) pts += SCORE[x.kind] || SCORE.hand;
     });
     d.bonuses.forEach((b) => { if (b.to === teamId) pts += Number(b.points) || 0; });
     d.reveals.forEach((x) => { if (x.team === teamId) pts -= SCORE.letter; });
@@ -424,7 +423,7 @@
     return '<div class="nav">' +
       ['map', 'board', 'album'].map((v) =>
         '<button class="' + (active === v ? 'on' : '') + '" data-act="tab" data-view="' + v + '">' +
-        (v === 'map' ? (D.ended ? 'Map' : 'Bar') : v === 'board' ? 'Board' : 'Photos') + '</button>'
+        (v === 'map' ? 'Route' : v === 'board' ? 'Board' : 'Photos') + '</button>'
       ).join('') + '</div>';
   }
 
@@ -444,10 +443,10 @@
   }
 
   function viewName() {
-    return '<div class="screen">' +
+    return '<div class="screen midcol">' +
       '<div class="top"><h2>Your name</h2></div>' +
       '<p class="dim">This is how the rest of the room sees you.</p>' +
-      '<input id="nameInput" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="18" placeholder="' + esc(uniqueNick([])) + '" value="' + esc(S.nameDraft) + '">' +
+      '<input id="nameInput" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="18" placeholder="e.g. Dara" value="' + esc(S.nameDraft) + '">' +
       '<button class="primary' + (S.busy ? " busy" : "") + '" data-act="doCreate"' + (S.busy ? " disabled" : "") + '>' + (S.busy ? "Making the room…" : "Create the room") + '</button>' +
       '<button class="quiet" data-act="back">Back</button>' +
       '</div>';
@@ -469,7 +468,6 @@
     const players = D.players;
     const rows = players.map((p) =>
       '<div class="row"><span class="name">' + esc(p.n) + (p.p === S.me.p ? ' <span class="label">you</span>' : '') +
-      (p.nick ? ' <span class="nick">' + esc(p.nick) + '</span>' : '') +
       (p.p === D.host ? ' <span class="pill">host</span>' : '') + '</span></div>'
     ).join("");
     const sizeBtns = [2, 3, 4, 5].map((n) =>
@@ -495,8 +493,8 @@
         '<button class="quiet" data-act="takeHost">Take over as host</button>';
     }
 
-    return '<div class="screen">' + muteBtn(true) +
-      '<div class="top" style="padding-right:54px"><h2>Lobby 🎅</h2><span class="spacer"></span><span class="pill">Room <b style="margin-left:4px">' + esc(S.room) + '</b></span></div>' +
+    return '<div class="screen">' +
+      '<div class="top"><h2>Lobby 🎅</h2><span class="spacer"></span><span class="pill">Room <b style="margin-left:4px">' + esc(S.room) + '</b></span></div>' +
       '<div class="card players"><div class="label">In the room (' + players.length + ')</div><div class="rows">' + rows + '</div></div>' +
       hostBlock +
       '<button class="quiet" data-act="leave">Leave this room</button>' +
@@ -573,8 +571,9 @@
       '<button class="backlink" data-act="tab" data-view="map">‹ The route</button>' +
       '<p class="small" style="margin:0;letter-spacing:0.08em;text-transform:uppercase">Stop ' + Math.min(bar + 1, BARS.length) + ' of ' + BARS.length + '</p>' +
       '<div class="top" style="margin-top:-12px"><h2>' + (bar < BARS.length ? esc(BARS[bar].name) : "The route is done 🎄") + '</h2></div>' +
-      '<p class="small" style="margin:-8px 0 0"><i class="tdot" style="--tc:' + teamColour(t) + '">' + esc(t.name.charAt(0)) + '</i>' +
-      '<b style="color:' + teamColour(t) + '">' + esc(t.name) + '</b> · ' + esc(names) + '</p>';
+      '<p class="small" style="margin:-8px 0 0"><i class="tdot" style="--tc:' + teamColour(t) + '"></i>' +
+      '<b style="color:' + teamColour(t) + '">' + esc(t.name) + '</b> · ' + esc(names) +
+      ' · <b style="color:' + teamColour(t) + '">' + fmt(teamPoints(D, t.id)) + ' pts</b></p>';
 
     if (bar >= BARS.length) {
       return '<div class="screen">' + head +
@@ -650,7 +649,9 @@
         '<button class="primary" data-act="nextBar">' + (nextBar ? 'Next bar' : 'See the board') + '</button>';
     }
 
-    return '<div class="screen teamed" style="--tc:' + teamColour(t) + '">' + head + body + nav("map") + '</div>';
+    const centred = !unlocked || !exit || (b.shot && !shot && !skipped);
+    return '<div class="screen teamed' + (centred ? " mid" : "") + '" style="--tc:' + teamColour(t) + '">' + head +
+      (centred ? '<div class="midwrap">' + body + '</div>' : body) + nav("map") + '</div>';
   }
 
   /* the progress view: all six stops, what the room has closed, what is next */
@@ -660,14 +661,14 @@
     const teams = D.teams;
     const total = teams.length;
     const roomDone = BARS.filter((b, i) => teams.some((x) => D.exits.some((e) => e.team === x.id && e.bar === i))).length;
-    const PTS = [[46, 58], [250, 104], [52, 180], [256, 236], [66, 310], [232, 368]];
+    const PTS = [[44, 62], [262, 118], [46, 200], [268, 262], [58, 340], [238, 404]];
     const route = PTS.map((p, i) => (i ? "L" : "M") + p[0] + " " + p[1]).join(" ");
     const rows = boardRows();
     const pills = rows.map((r) => {
       const c = teamColour(r.t);
       return '<span class="score' + (t && r.t.id === t.id ? " me" : "") + '" style="--tc:' + c + '">' +
-        '<i class="tdot">' + esc(r.t.name.charAt(0)) + '</i>' +
-        '<b>' + esc(r.t.name) + '</b>' + (Math.round(r.pts * 10) / 10) + '</span>';
+        '<i class="tdot"></i>' +
+        '<b>' + esc(r.t.name) + '</b>' + fmt(r.pts) + '</span>';
     }).join("");
     const pins = BARS.map((b, i) => {
       const travelling = !!S.travel;
@@ -689,7 +690,7 @@
     const line = D.ended ? "The night is over."
       : mine >= BARS.length ? "All six stops closed 🎄"
       : S.travel ? "On to " + esc(BARS[S.travel.to].name)
-      : "Tap the lit pub to open it.";
+      : "";
     const trav = S.travel
       ? '<circle cx="0" cy="0" r="11" class="travcore" style="--fx:' + PTS[S.travel.from][0] + 'px;--fy:' + PTS[S.travel.from][1] + 'px;--tx:' + PTS[S.travel.to][0] + 'px;--ty:' + PTS[S.travel.to][1] + 'px"/>'
       : "";
@@ -698,25 +699,20 @@
       : "";
     return '<div class="screen">' +
       '<div class="top"><h2>The route 🎄</h2></div>' +
-      '<p class="small" style="margin:-8px 0 0">Room: ' + roomDone + ' of ' + BARS.length + ' stops reached</p>' +
       '<div class="scores">' + pills + '</div>' +
       '<div class="mapcard">' +
-      '<svg class="mapdraw" viewBox="0 0 340 410" preserveAspectRatio="xMidYMid slice" aria-label="The route">' +
+      '<svg class="mapdraw" viewBox="0 0 340 440" preserveAspectRatio="xMidYMid meet" aria-label="The route">' +
       '<defs><pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse">' +
       '<path d="M34 0H0V34" fill="none" stroke="#CFE3D6" stroke-opacity="0.06" stroke-width="1"/></pattern></defs>' +
-      '<rect width="340" height="410" fill="#08150F"/>' +
-      '<rect width="340" height="410" fill="url(#grid)"/>' +
+      '<rect width="340" height="440" fill="#08150F"/>' +
+      '<rect width="340" height="440" fill="url(#grid)"/>' +
       '<polygon points="0,150 340,20 340,96 0,226" fill="#CFE3D6" fill-opacity="0.035"/>' +
       '<polygon points="0,330 340,200 340,250 0,380" fill="#CFE3D6" fill-opacity="0.025"/>' +
       '<path d="' + route + '" fill="none" stroke="#9BD6AE" stroke-opacity="0.5" stroke-width="2" stroke-dasharray="1 7" stroke-linecap="round"/>' +
       pins + trav +
       '</svg>' +
-      (mine < BARS.length && !D.ended
-        ? '<button class="pinhit" data-act="goBar" aria-label="Open ' + esc(BARS[mine].name) + '" style="left:' +
-          (PTS[mine][0] / 340 * 100).toFixed(2) + '%;top:' + (PTS[mine][1] / 410 * 100).toFixed(2) + '%"></button>'
-        : "") +
       '</div>' +
-      (openBtn || '<p class="small" style="margin:0;text-align:center">' + line + '</p>') +
+      (openBtn || (line ? '<p class="small" style="margin:0;text-align:center">' + line + '</p>' : "")) +
       nav("map") +
       '</div>';
   }
@@ -733,6 +729,7 @@
       '<div class="reveal-drink"><span class="big-emoji">' + r.emoji + '</span>' +
       '<span class="drink-name">' + esc(r.drink) + '</span></div>' +
       '<p class="reveal-line">Your team has to drink</p>' +
+      '<button class="primary" data-act="photo" data-kind="exit" style="margin-top:10px">Take the team selfie</button>' +
       '</div>';
   }
 
@@ -744,7 +741,7 @@
         '<span style="animation-delay:' + (i * 0.14).toFixed(2) + 's">' + (i === 0 ? "🎄" : "•") + '</span>'
       ).join("") + '</div>' +
       '<h1 class="ready-h">Get ready</h1>' +
-      '<p class="ready-team"><i class="tdot big" style="--tc:' + teamColour(t) + '">' + esc(t ? t.name.charAt(0) : "?") + '</i>' +
+      '<p class="ready-team"><i class="tdot big" style="--tc:' + teamColour(t) + '"></i>' +
       esc(t ? t.name : "Your team") + '</p>' +
       '<p class="small" style="text-align:center">First stop: <b>' + esc(BARS[0].name) + '</b></p>' +
       '</div>';
@@ -789,7 +786,7 @@
     const rows = boardRows();
     const list = rows.map((r, i) =>
       '<div class="row' + (S.myTeam && r.t.id === S.myTeam.id ? " mine" : "") + '" style="--tc:' + teamColour(r.t) + '">' +
-      '<i class="tdot">' + esc(r.t.name.charAt(0)) + '</i>' +
+      '<i class="tdot"></i>' +
       '<span class="name">' + (i + 1) + '. ' + esc(r.t.name) +
       '<span class="small" style="display:block;font-weight:400">' + r.bars + ' of ' + BARS.length + ' bars</span></span>' +
       '<span class="pts' + (r.pts < 0 ? ' neg' : '') + '">' + fmt(r.pts) + '</span>' +
@@ -892,7 +889,7 @@
             '<button class="' + (S.phrase === ph ? 'on' : '') + '" data-act="pickPhrase" data-p="' + esc(ph) + '">' + esc(ph) + '</button>'
           ).join("") + '</div>'
         : "") +
-      '<p class="small" style="margin-top:10px">' + SCORE.hand + ' off them, ' + SCORE.hand + ' on to your team. You can remove it later.</p>' +
+      '<p class="small" style="margin-top:10px">' + SCORE.hand + ' off them, and nothing to you. You can remove it later.</p>' +
       '<button class="primary" data-act="addPenalty" style="margin-top:10px" ' + (S.targetTeam ? '' : 'disabled') + '>Add the penalty</button>' +
       '<button class="quiet" data-act="closePanel">Cancel</button>' +
       '</div>';
@@ -909,7 +906,6 @@
       '<p class="small" style="margin-top:10px">Only another team can add points for them, so this is your witness. A shot is worth ' + SCORE.shot + '.</p>' +
       '<div class="seg" style="margin-top:8px">' +
       '<button data-act="addBonus" data-points="' + SCORE.shot + '" ' + (S.targetTeam ? '' : 'disabled') + '>Shot (+' + SCORE.shot + ')</button>' +
-      '<button data-act="addBonus" data-points="1" ' + (S.targetTeam ? '' : 'disabled') + '>Other (+1)</button>' +
       '</div>' +
       '<button class="quiet" data-act="closePanel">Cancel</button>' +
       '</div>';
@@ -939,8 +935,7 @@
       '<button class="primary" data-act="photo" data-kind="extra">Take a picture</button>' +
       '<p class="small" style="margin:-4px 0 0">Straight to the album. No points, no bar.</p>' +
       (photos.length
-        ? '<div class="album">' + tiles + '</div>' +
-          '<button data-act="saveAll">Save all ' + photos.length + '</button>'
+        ? '<div class="album">' + tiles + '</div>'
         : '<div class="card"><p style="margin:0">No pictures yet.</p><p class="small" style="margin-top:6px">The selfie at each bar lands here.</p></div>') +
       nav("album") +
       '</div>';
@@ -974,14 +969,12 @@
         S.busy = true; S.busyNote = "Making the room…"; paint();
         const made = await createRoom();
         S.room = made.code; S.roomId = made.roomId; S.logTeam = made.logTeam; S.rules = null;
-        const nick = uniqueNick([]);
         const typed = (S.nameDraft || "").trim().slice(0, 18);
-        S.me = { p: uuid(), n: typed || nick };
-        S.nick = typed ? nick : null;
+        S.me = { p: uuid(), n: typed || "Player" };
         saveIdentity();
         S.view = "lobby";
         await push({ e: "room", host: S.me.p, name: "The Uncs Pub Crawl 2026" });
-        await push({ e: "player", p: S.me.p, n: S.me.n, nick: S.nick });
+        await push({ e: "player", p: S.me.p, n: S.me.n });
         await push({ e: "settings", size: 2 });
         S.busy = false; S.busyNote = "";
         paint();
@@ -1010,13 +1003,11 @@
         S.logTeam = await logTeamFor(room.id);
         S.rows = await fetchRows();
         D = derive();
-        const nick = uniqueNick(D.players);
         const typed = (S.nameDraft || "").trim().slice(0, 18);
-        S.me = { p: uuid(), n: typed || nick };
-        S.nick = typed ? nick : null;
+        S.me = { p: uuid(), n: typed || "Player" };
         saveIdentity();
         S.view = "lobby";
-        await push({ e: "player", p: S.me.p, n: S.me.n, nick: S.nick });
+        await push({ e: "player", p: S.me.p, n: S.me.n });
         startSync();
         return;
       }
@@ -1097,11 +1088,11 @@
           emoji: drinkEmoji(drinkFor(t.id, bar)),
           colour: teamColour(t)
         };
-        clearTimeout(S.revealTimer);
-        S.revealTimer = setTimeout(function () { S.reveal = null; paint(); }, 2800);
+        /* the reveal holds until they take the selfie */
         return paint();
       }
       if (name === "photo") {
+        S.reveal = null;
         const t = S.myTeam;
         const bar = t ? Math.min(barIndexFor(D, t.id), BARS.length - 1) : 0;
         S.pending = { bar: bar, kind: data.kind };
@@ -1199,6 +1190,7 @@
 
   /* one short beat after a bar closes, then it moves on by itself */
   async function showBeat(bar, line) {
+    S.reveal = null;
     clearTimeout(S.beatTimer); clearTimeout(S.beatTimer2); clearTimeout(S.beatTimer3);
     try { await pull(true); } catch (e) {}
     const t = S.myTeam;
