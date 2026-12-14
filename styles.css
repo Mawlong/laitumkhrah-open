@@ -26,6 +26,7 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
 html, body { margin: 0; padding: 0; }
+body { min-height: 100vh; }
 
 body {
   background:
@@ -620,7 +621,9 @@ body::before {
   margin: 26px 0 8px; padding: 28px 20px 24px;
   border-radius: 28px; text-align: center;
   border: 1px solid var(--line-strong);
-  background: linear-gradient(180deg, rgba(255, 247, 234, .05), rgba(255, 247, 234, .02));
+  background: linear-gradient(180deg, rgba(8, 30, 20, .92), rgba(6, 24, 15, .96));
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .9);
 }
 .room-kicker { font-size: 11px; text-transform: uppercase; color: var(--gold); }
 .room-code {
