@@ -529,8 +529,8 @@ body.on-landing .brand-text { display: none; }
 
 /* nothing to navigate to before the game starts */
 body.on-landing .tabs { display: none; }
-body.on-landing { padding-bottom: 24px; }
-body.on-landing #main { padding-bottom: 24px; }
+body.on-landing { padding-bottom: 0; }
+body.on-landing #main { padding-bottom: 16px; }
 
 /* the room code, kept quiet under the names */
 .room-row { display: flex; gap: 8px; margin-top: 12px; }
