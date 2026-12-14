@@ -509,6 +509,11 @@ button{font:inherit;color:inherit}
 }
 .draw-team .dname{font-family:var(--head);font-weight:700;font-size:18px;color:var(--gold);text-shadow:2px 2px 0 var(--ink)}
 .draw-team .dmem{font-size:13px;color:var(--snow);margin-top:5px}
+.draw-note{
+  font-family:var(--pixel);font-size:7px;line-height:1.9;letter-spacing:.02em;text-align:center;
+  color:var(--gold);margin:12px 0 0;
+}
+.draw-note.is-block{color:#FFB3BF}
 .draw-team .dnick{font-family:var(--pixel);font-size:6.5px;color:var(--snow-dim);margin-top:6px;letter-spacing:.03em}
 
 .toast{

@@ -132,11 +132,13 @@
       if (!raw) return blank();
       const parsed = JSON.parse(raw);
       const base = blank();
-      return Object.assign(base, parsed, {
+      const merged = Object.assign(base, parsed, {
         players: Array.isArray(parsed.players) ? parsed.players : [],
         teams: Array.isArray(parsed.teams) ? parsed.teams : [],
         scores: parsed.scores && typeof parsed.scores === "object" ? parsed.scores : {}
       });
+      sanitiseScores(merged);
+      return merged;
     } catch (err) {
       return blank();
     }
@@ -148,6 +150,33 @@
     } catch (err) {
       /* private mode: the night goes on in memory */
     }
+  }
+
+  /* Scores are keyed by hole and by team. Anything else in there is leftovers
+     from an older night or an older draw, and it must never reach the card. */
+  function sanitiseScores(target) {
+    const st = target || state;
+    const live = {};
+    (st.teams || []).forEach((t) => { live[t.id] = true; });
+    const clean = {};
+    Object.keys(st.scores || {}).forEach((key) => {
+      const hole = Number(key);
+      if (!Number.isInteger(hole) || hole < 0 || hole >= COURSE.length) return;
+      const row = st.scores[key] || {};
+      const next = {};
+      Object.keys(row).forEach((teamId) => {
+        if (!live[teamId]) return;
+        const value = Number(row[teamId]);
+        if (value !== 0 && value !== 1 && value !== 3 && value !== 4) return;
+        next[teamId] = value;
+      });
+      if (Object.keys(next).length) clean[hole] = next;
+    });
+    st.scores = clean;
+    if (!Number.isInteger(st.hole) || st.hole < 0) st.hole = 0;
+    if (st.hole > COURSE.length) st.hole = COURSE.length;
+    if (st.shot && !live[st.shot]) st.shot = null;
+    return st.scores;
   }
 
   /* ---------------------------------------------------------------------
@@ -306,7 +335,10 @@
     Object.keys(state.scores).forEach((holeKey) => {
       const row = state.scores[holeKey] || {};
       Object.keys(row).forEach((teamId) => {
-        if (totals[teamId] !== undefined) totals[teamId] += row[teamId] || 0;
+        const value = Number(row[teamId]);
+        if (totals[teamId] !== undefined && (value === 0 || value === 1 || value === 3 || value === 4)) {
+          totals[teamId] += value;
+        }
       });
     });
     return totals;
@@ -363,6 +395,7 @@
   let lastTotals = {};
 
   function renderAll() {
+    sanitiseScores();
     const chip = $("#holeChip");
     if (chip) {
       chip.textContent = isComplete()
@@ -667,9 +700,12 @@
 
     if (action === "score") {
       const index = currentHoleIndex();
+      /* a tap on a stale render must never land on a different hole */
+      if (index !== state.hole) return;
       const team = teamById(el.dataset.team);
-      if (!team) return;
+      if (!team || !state.teams.some((t) => t.id === team.id)) return;
       const points = Number(el.dataset.points);
+      if ([0, 1, 3, 4].indexOf(points) === -1) return;
       state.scores[index] = state.scores[index] || {};
       const previous = state.scores[index][team.id];
       if (team.mulliganHole === index && previous !== undefined) {
@@ -1665,7 +1701,7 @@
     }
   }
 
-  function downloadCanvas(canvas, filename) {
+  function downloadCanvas(canvas, filename, savedMessage) {
     canvas.toBlob((blob) => {
       if (!blob) { toast("Couldn't make the image. Try again."); return; }
       const url = URL.createObjectURL(blob);
@@ -1676,6 +1712,7 @@
       link.click();
       document.body.removeChild(link);
       setTimeout(() => URL.revokeObjectURL(url), 5000);
+      toast(savedMessage || "Saved. Check your downloads.");
     }, "image/png");
   }
 
@@ -1707,7 +1744,43 @@
     $$("#sizeSeg button").forEach((button) => {
       button.classList.toggle("is-active", Number(button.dataset.size) === drawSize);
     });
+    refreshDraw();
     $("#drawOverlay").hidden = false;
+  }
+
+  /* What the crate needs before it will open, and what it wants to warn about. */
+  function drawCheck() {
+    const players = state.players.length;
+    if (players < 2) return { block: "Two players at least. You have " + players + "." };
+    if (players < drawSize) {
+      return { block: "You need " + drawSize + " players for teams of " + drawSize + ". You have " + players + "." };
+    }
+    if (players % drawSize === 1 && players > drawSize) {
+      return { warn: "One team will be left with a single player." };
+    }
+    return {};
+  }
+
+  function refreshDraw() {
+    const check = drawCheck();
+    const note = $("#drawNote");
+    const text = check.block || check.warn || "";
+    if (note) {
+      note.textContent = text;
+      note.hidden = !text;
+      note.classList.toggle("is-block", Boolean(check.block));
+    }
+    const button = $("#drawBtn");
+    if (button) {
+      button.disabled = Boolean(check.block);
+      button.setAttribute("aria-disabled", check.block ? "true" : "false");
+    }
+    if (check.block) {
+      drawnTeams = null;
+      $("#drawStage").innerHTML = "";
+      $("#drawLock").hidden = true;
+      if (button) button.textContent = "Open it";
+    }
   }
 
   function buildTeams() {
@@ -1732,6 +1805,12 @@
   }
 
   function runDraw() {
+    const check = drawCheck();
+    if (check.block) {
+      refreshDraw();
+      toast(check.block);
+      return;
+    }
     const crate = $("#crate");
     crate.classList.remove("shake", "burst");
     void crate.offsetWidth;
@@ -1747,7 +1826,10 @@
   }
 
   function lockDraw() {
-    if (!drawnTeams) return;
+    if (!drawnTeams) {
+      toast(drawCheck().block || "Open the crate first.");
+      return;
+    }
     state.teams = drawnTeams;
     state.scores = {};
     state.hole = 0;
@@ -1864,8 +1946,8 @@
   $("#quizClose").addEventListener("click", () => { $("#quizOverlay").hidden = true; });
 
   $("#saveCard").addEventListener("click", () => {
-    if (!cardPlayer) return;
-    downloadCanvas($("#faceCanvas"), "laitumkhrah-" + slug(cardPlayer.persona.nick) + ".png");
+    if (!cardPlayer) { toast("Open a card first."); return; }
+    downloadCanvas($("#faceCanvas"), "laitumkhrah-" + slug(cardPlayer.persona.nick) + ".png", "Card saved. Check your downloads.");
   });
   $("#cardDone").addEventListener("click", () => { $("#cardOverlay").hidden = true; });
 
@@ -1889,6 +1971,7 @@
         $("#drawLock").hidden = true;
         $("#drawBtn").textContent = "Open it";
       }
+      refreshDraw();
     });
   });
 
@@ -1919,7 +2002,8 @@
   });
 
   $("#savePhoto").addEventListener("click", () => {
-    downloadCanvas($("#photoCanvas"), "laitumkhrah-open-" + photoFormat + ".png");
+    if (!photoImage) { toast("Choose a photo first."); return; }
+    downloadCanvas($("#photoCanvas"), "laitumkhrah-open-" + photoFormat + ".png", "Photo saved. Check your downloads.");
   });
 
   window.refreshPhotoFrame = drawPhotoFrame;
