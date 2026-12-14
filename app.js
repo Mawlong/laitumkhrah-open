@@ -1013,6 +1013,7 @@
 
     if (D.ended && S.view === "bar") S.view = "board";
     if (!D.started && S.view === "map") S.view = "lobby";
+    if (D.started && S.view === "lobby") S.view = "map";
     if (S.view === "join") html = viewJoin();
     else if (!S.me || S.view === "land") html = viewLand();
     else if (!D.started) html = viewLobby();
