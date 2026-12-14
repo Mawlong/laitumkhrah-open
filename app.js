@@ -159,7 +159,14 @@
       points: 0,
       photo_url: "json:" + JSON.stringify(event)
     };
-    await api("entries", { method: "POST", body: [row] });
+    try {
+      await api("entries", { method: "POST", body: [row] });
+    } catch (err) {
+      /* hold the exact event so the retry sends the same thing again */
+      S.lastEvent = event;
+      throw err;
+    }
+    S.lastEvent = null;
     await pull();
   }
 
@@ -958,7 +965,13 @@
     return (await api("entries?room_id=eq." + S.roomId + "&select=id,photo_url,created_at&order=created_at.asc,id.asc&limit=2000")) || [];
   }
 
-  const RETRY_OK = ["unlock", "endGame", "addPenalty", "addBonus", "undoPenalty", "undoBonus", "skipShot"];
+  function retryFromLastEvent() {
+    const ev = S.lastEvent;
+    if (!ev) return null;
+    return function () {
+      return push(ev).then(function () { S.error = ""; paint(); });
+    };
+  }
 
   async function act(name, data) {
     data = data || {};
@@ -1154,7 +1167,7 @@
     } catch (err) {
       S.busy = false;
       S.error = "That didn't send. Tap to try again.";
-      S.retry = RETRY_OK.indexOf(name) >= 0 ? function () { return act(name, data); } : null;
+      S.retry = retryFromLastEvent();
       paint();
     }
   }
@@ -1186,8 +1199,8 @@
       showBeat(job.bar, job.kind === "shot" ? "+" + SCORE.shot + " for the shot" : "+" + SCORE.bar + " on the board");
     } catch (err) {
       S.busy = false;
-      S.error = "That picture didn't send. Take it again.";
-      S.retry = null;
+      S.error = "That picture didn't send. Tap to try again.";
+      S.retry = retryFromLastEvent();
       paint();
     }
   }
