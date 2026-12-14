@@ -278,11 +278,12 @@ body.land #app { max-width: none; padding: 0; }
 .slots input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; border: 0; padding: 0; background: transparent; color: transparent; caret-color: transparent; }
 
 /* ---------- the route: the map is the game screen ---------- */
-.map { display: flex; flex-direction: column; gap: 8px; }
+.map { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; }
 .map .tile {
   display: flex; align-items: center; gap: 12px; width: 100%;
   text-align: left; padding: 12px 14px; border-radius: var(--radius);
   background: var(--surface); border: 1px solid var(--line);
+  flex: 1 1 0; min-height: 52px;
 }
 .map .tile:disabled { opacity: 1; }
 .map .tile .dot {
@@ -306,8 +307,9 @@ body.land #app { max-width: none; padding: 0; }
 
 /* the way back from a stop to the route */
 .backlink {
-  align-self: flex-start; background: transparent; border: 0; padding: 0;
-  color: var(--dim); font-size: 14px; min-height: 0;
+  align-self: flex-start; justify-self: start; margin: 0 auto 0 0;
+  background: transparent; border: 0; padding: 0; text-align: left;
+  color: var(--dim); font-size: 14px; min-height: 0; width: auto;
 }
 
 /* ---------- get ready ---------- */

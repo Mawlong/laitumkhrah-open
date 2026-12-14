@@ -507,9 +507,9 @@
     const names = t.members.map((p) => playerName(D, p)).join(", ");
     const head =
       '<button class="backlink" data-act="tab" data-view="map">‹ The route</button>' +
-      '<div class="top"><h2>' + (bar < BARS.length ? esc(BARS[bar].name) : "The route is done 🎄") + '</h2></div>' +
-      '<p class="small" style="margin:-8px 0 0">Stop ' + Math.min(bar + 1, BARS.length) + ' of ' + BARS.length + ' · ' + esc(t.name) + '</p>' +
-      '<p class="small" style="margin:0">' + esc(names) + '</p>';
+      '<p class="small" style="margin:0;letter-spacing:0.08em;text-transform:uppercase">Stop ' + Math.min(bar + 1, BARS.length) + ' of ' + BARS.length + '</p>' +
+      '<div class="top" style="margin-top:-12px"><h2>' + (bar < BARS.length ? esc(BARS[bar].name) : "The route is done 🎄") + '</h2></div>' +
+      '<p class="small" style="margin:-8px 0 0">' + esc(t.name) + ' · ' + esc(names) + '</p>';
 
     if (bar >= BARS.length) {
       return '<div class="screen">' + head +
@@ -594,12 +594,12 @@
       const isNext = i === mine + 1;
       const named = isDone || isNow || isNext || D.ended;
       const cls = isDone ? "tile done" : isNow ? "tile now" : isNext ? "tile next" : "tile far";
-      const note = isDone ? "Closed" : isNow ? "You are here. Tap to go in." : isNext ? "Next stop" : "Fogged over";
+      const note = isDone ? "Closed" : isNow ? "You are here. Tap to go in." : isNext ? "Next stop" : "";
       const name = named ? esc(b.name) : "Stop " + (i + 1);
       const count = isDone && total ? doneBy + "/" + total : "";
       return '<button class="' + cls + '" ' + (isNow ? 'data-act="goBar"' : 'disabled') + '>' +
         '<span class="dot">' + (isDone ? "✓" : (i + 1)) + '</span>' +
-        '<span class="tname">' + name + '<span class="tnote">' + note + '</span></span>' +
+        '<span class="tname">' + name + (note ? '<span class="tnote">' + note + '</span>' : '') + '</span>' +
         '<span class="tcount">' + count + '</span>' +
         '</button>';
     }).join("");
