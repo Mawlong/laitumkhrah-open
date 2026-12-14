@@ -224,7 +224,7 @@ body.land #app { max-width: none; padding: 0; }
   padding: calc(env(safe-area-inset-top) + 34px) 22px 0;
   max-width: 520px;
 }
-.land-body h1 { font-size: 30px; line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 10px; }
+.land-body h1 { font-size: 27px; line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 10px; text-wrap: nowrap; }
 .land-line { font-size: 16px; margin: 0 0 24px; color: rgba(243,247,244,0.84); }
 .land-actions { display: flex; flex-direction: column; gap: 10px; }
 .land-actions button { min-height: 54px; }
@@ -233,7 +233,7 @@ body.land #app { max-width: none; padding: 0; }
   .land-photo { background-image: url("group.jpg"); background-position: 50% 78%; }
   .land-scrim { height: 60%; }
   .land-body { padding: calc(env(safe-area-inset-top) + 56px) 40px 0; max-width: 560px; }
-  .land-body h1 { font-size: 38px; }
+  .land-body h1 { font-size: 34px; }
 }
 
 /* mute: bottom right on the landing, top right in the lobby */
