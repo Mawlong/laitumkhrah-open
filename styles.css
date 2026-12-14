@@ -644,12 +644,12 @@ body::before {
 .intro-line { font-weight: 700; letter-spacing: -.02em; }
 
 /* the landing wears Leon's tree */
-body.on-landing {
+body.on-landing::after {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
   background:
-    linear-gradient(180deg, rgba(6, 24, 15, .62) 0%, rgba(6, 24, 15, .78) 34%, rgba(6, 24, 15, .94) 62%, #06180F 88%),
-    url("hero.jpg") center top / cover no-repeat,
-    var(--bg);
+    linear-gradient(180deg, rgba(6, 24, 15, .42) 0%, rgba(6, 24, 15, .30) 26%, rgba(6, 24, 15, .72) 58%, rgba(6, 24, 15, .95) 78%, #06180F 94%),
+    url("hero.jpg") center 18% / cover no-repeat;
 }
-body.on-landing::before { opacity: .35; }
-body.on-landing .land-name { text-shadow: 0 2px 24px rgba(0, 0, 0, .65); }
-body.on-landing .land-line { color: #EADFCC; text-shadow: 0 1px 14px rgba(0, 0, 0, .6); }
+body.on-landing .land-name { text-shadow: 0 2px 26px rgba(0, 0, 0, .8), 0 0 2px rgba(0, 0, 0, .9); }
+body.on-landing .land-line { color: #F3E8D6; text-shadow: 0 1px 16px rgba(0, 0, 0, .85); }
+body.on-landing .chrome { background: linear-gradient(180deg, rgba(6, 24, 15, .92), rgba(6, 24, 15, .35)); }
