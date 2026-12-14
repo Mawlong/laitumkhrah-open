@@ -231,13 +231,14 @@
   function derive() {
     const d = {
       players: [], size: 2, started: false, teams: [], unlocks: {}, skips: {}, exits: [], shots: [],
-      penalties: [], bonuses: [], host: null
+      penalties: [], bonuses: [], host: null, ended: false
     };
     const seen = {};
     S.rows.forEach((row) => {
       const ev = parseRow(row);
       if (!ev || !ev.e) return;
       if (ev.e === "room") { if (ev.host) d.host = ev.host; }
+      if (ev.e === "end") d.ended = true;
       if (ev.e === "player") {
         if (!seen[ev.p]) { seen[ev.p] = true; d.players.push({ p: ev.p, n: ev.n }); }
       }
@@ -296,7 +297,7 @@
     return b.drink[idx % b.drink.length];
   }
 
-  let D = { players: [], size: 2, started: false, teams: [], unlocks: {}, skips: {}, exits: [], shots: [], penalties: [], bonuses: [], host: null };
+  let D = { players: [], size: 2, started: false, teams: [], unlocks: {}, skips: {}, exits: [], shots: [], penalties: [], bonuses: [], host: null, ended: false };
 
   /* ---------------- photo frame ---------------- */
 
@@ -312,30 +313,58 @@
 
   async function framePhoto(file, meta) {
     const img = await loadImage(file);
-    const W = 1080, H = 1350, band = 232;
+    const W = 1080, H = 1920, band = 288, edge = 18, top = H - band;
     const c = document.createElement("canvas");
     c.width = W; c.height = H;
     const x = c.getContext("2d");
-    x.fillStyle = "#0B1F16";
-    x.fillRect(0, 0, W, H);
-    const area = H - band;
-    const scale = Math.max(W / img.width, area / img.height);
+    const face = "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+    /* the picture fills the story: cover crop, never letterboxed */
+    const scale = Math.max(W / img.width, H / img.height);
     const dw = img.width * scale, dh = img.height * scale;
-    x.drawImage(img, (W - dw) / 2, (area - dh) / 2, dw, dh);
+    x.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    /* pine edges and the band at the bottom */
+    x.fillStyle = "#0B1F16";
+    x.fillRect(0, 0, W, edge);
+    x.fillRect(0, 0, edge, top);
+    x.fillRect(W - edge, 0, edge, top);
+    x.fillRect(0, top, W, band);
     x.fillStyle = "#C93B2E";
-    x.fillRect(0, area, W, 8);
-    x.fillStyle = "#F3F7F4";
-    x.font = "700 30px ui-sans-serif, system-ui, sans-serif";
-    x.fillText("UNCS PUB CRAWL 2026", 44, area + 74);
-    x.font = "700 58px ui-sans-serif, system-ui, sans-serif";
-    x.fillText(meta.bar.slice(0, 22), 44, area + 148);
-    x.fillStyle = "#9DB3A6";
-    x.font = "400 32px ui-sans-serif, system-ui, sans-serif";
-    x.fillText(meta.team + " · " + meta.label, 44, area + 200);
-    x.fillStyle = "#3FA36B";
-    x.font = "400 40px ui-sans-serif, system-ui, sans-serif";
+    x.fillRect(0, top, W, 10);
+    /* a pine treeline with snow on the tips, along the bottom edge */
+    const tw = 70, th = 76;
+    for (let i = 0, px = -24; px < W + 24; px += tw - 8, i++) {
+      const h = (i % 2 ? 0.6 : 1) * th;
+      x.fillStyle = "#1A402D";
+      x.beginPath();
+      x.moveTo(px, H);
+      x.lineTo(px + tw, H);
+      x.lineTo(px + tw / 2, H - h);
+      x.closePath();
+      x.fill();
+      x.fillStyle = "#F3F7F4";
+      x.beginPath();
+      x.arc(px + tw / 2, H - h, 5, 0, Math.PI * 2);
+      x.fill();
+    }
+    /* the words: the crawl, the bar, the stop */
+    x.textBaseline = "alphabetic";
+    x.textAlign = "left";
+    x.fillStyle = "#E2ECE6";
+    x.font = "700 42px " + face;
+    let px = 52;
+    "THE UNCS PUB CRAWL".split("").forEach((ch) => { x.fillText(ch, px, top + 82); px += x.measureText(ch).width + 4; });
     x.textAlign = "right";
-    x.fillText("🎄", W - 40, area + 74);
+    x.fillStyle = "#E85C4A";
+    x.font = "700 36px " + face;
+    x.fillText("STOP " + meta.stop + "/" + meta.total, W - 52, top + 82);
+    x.textAlign = "left";
+    x.fillStyle = "#F3F7F4";
+    let size = 96;
+    do {
+      x.font = "700 " + size + "px " + face;
+      size -= 2;
+    } while (size > 52 && x.measureText(meta.bar).width > W - 104);
+    x.fillText(meta.bar, 50, top + 188);
     return await new Promise((resolve) => c.toBlob(resolve, "image/jpeg", 0.9));
   }
 
@@ -343,7 +372,7 @@
 
   function nav(active) {
     return '<div class="nav">' +
-      ['bar', 'board', 'album'].map((v) =>
+      (D.ended ? ['board', 'album'] : ['bar', 'board', 'album']).map((v) =>
         '<button class="' + (active === v ? 'on' : '') + '" data-act="tab" data-view="' + v + '">' +
         (v === 'bar' ? 'Bar' : v === 'board' ? 'Board' : 'Photos') + '</button>'
       ).join('') + '</div>';
@@ -471,8 +500,22 @@
     }
   }
 
+  function viewBeat() {
+    const b = S.beat;
+    return '<div class="screen">' +
+      '<div class="card in">' +
+      '<div class="label pine">Done</div>' +
+      '<p class="barname">' + esc(b.name) + '</p>' +
+      '<p class="drink">' + b.line + '</p>' +
+      '</div>' +
+      (b.next ? '<p class="small" style="margin:2px 0 0">Next: ' + esc(b.next) + '</p>' : '') +
+      nav("bar") +
+      '</div>';
+  }
+
   function viewBar() {
     const t = S.myTeam;
+    if (S.beat) return viewBeat();
     const bar = barIndexFor(D, t.id);
     const names = t.members.map((p) => playerName(D, p)).join(", ");
     const head =
@@ -578,30 +621,38 @@
     const penalties = D.penalties.map((p) =>
       '<div class="row"><span class="name">' + esc(playerName(D, p.by)) + ' caught ' + esc(teamNameOf(p.against)) +
       '<span class="small" style="display:block;font-weight:400">' + (p.kind === "phrase" ? "banned phrase: " + esc(p.label || "Besht") : "wrong hand") + ' · ' + SCORE[p.kind] + ' points</span></span>' +
-      (p.by === S.me.p ? '<button class="tiny ghost" data-act="undoPenalty" data-id="' + esc(p.id) + '">Remove</button>' : '') +
+      (!D.ended && p.by === S.me.p ? '<button class="tiny ghost" data-act="undoPenalty" data-id="' + esc(p.id) + '">Remove</button>' : '') +
       '</div>'
     ).join("");
 
     const bonuses = D.bonuses.map((b) =>
       '<div class="row"><span class="name">' + esc(teamNameOf(b.to)) + ' +' + b.points +
       '<span class="small" style="display:block;font-weight:400">witnessed by ' + esc(playerName(D, b.by)) + ' · ' + esc(b.label || "bonus") + '</span></span>' +
-      (b.by === S.me.p ? '<button class="tiny ghost" data-act="undoBonus" data-id="' + esc(b.id) + '">Remove</button>' : '') +
+      (!D.ended && b.by === S.me.p ? '<button class="tiny ghost" data-act="undoBonus" data-id="' + esc(b.id) + '">Remove</button>' : '') +
       '</div>'
     ).join("");
 
     let panel = "";
     if (S.panel === "penalty") panel = viewPenaltyPanel();
     if (S.panel === "bonus") panel = viewBonusPanel();
+    if (S.panel === "end") panel = viewEndPanel();
 
-    return '<div class="screen">' +
-      '<div class="top"><h2>Board 🎄</h2></div>' +
-      '<div class="card"><div class="rows">' + list + '</div></div>' +
-      lastNote +
+    const seg = D.ended ? "" :
       '<div class="seg">' +
       '<button data-act="panel" data-panel="penalty">Add a penalty</button>' +
       '<button data-act="panel" data-panel="bonus">Add points</button>' +
-      '</div>' +
+      '</div>';
+    const endControl = (D.host === S.me.p && !D.ended && S.panel !== "end")
+      ? '<button class="quiet" data-act="panel" data-panel="end">End the night</button>' : "";
+
+    return '<div class="screen">' +
+      '<div class="top"><h2>' + (D.ended ? 'Final board 🎄' : 'Board 🎄') + '</h2></div>' +
+      '<div class="card"><div class="rows">' + list + '</div></div>' +
+      lastNote +
+      (D.ended ? '<p class="small" style="margin:2px 0 0">The night is over. The photos are still in Photos.</p>' : '') +
+      seg +
       panel +
+      endControl +
       (penalties ? '<div class="card"><div class="label">Penalties</div><div class="rows">' + penalties + '</div></div>' : "") +
       (bonuses ? '<div class="card"><div class="label">Bonus points</div><div class="rows">' + bonuses + '</div></div>' : "") +
       nav("board") +
@@ -654,6 +705,16 @@
       '</div>';
   }
 
+  function viewEndPanel() {
+    return '<div class="card">' +
+      '<div class="label">End the night</div>' +
+      '<p style="margin:8px 0 0;font-weight:700">This ends the game on every phone.</p>' +
+      '<p class="small" style="margin-top:6px">No more unlocks, selfies or points. The board and the photos stay.</p>' +
+      '<button class="primary" data-act="endGame" style="margin-top:12px">End the game</button>' +
+      '<button class="quiet" data-act="closePanel" style="margin-top:8px">Not yet</button>' +
+      '</div>';
+  }
+
   function viewAlbum() {
     const photos = [];
     D.exits.forEach((e) => photos.push({ url: e.url, bar: e.bar, team: teamNameOf(e.team), label: "selfie" }));
@@ -689,6 +750,7 @@
   async function act(name, data) {
     data = data || {};
     S.error = "";
+    if (D.ended && ["unlock", "photo", "skipShot", "nextBar", "goBar", "addPenalty", "addBonus", "undoPenalty", "undoBonus", "endGame"].indexOf(name) >= 0) return paint();
     try {
       if (name === "create") {
         const made = await createRoom();
@@ -781,7 +843,9 @@
       }
       if (name === "skipShot") {
         const t = S.myTeam;
-        await push({ e: "shot_skip", team: t.id, bar: barIndexFor(D, t.id), by: S.me.p });
+        const at = barIndexFor(D, t.id);
+        await push({ e: "shot_skip", team: t.id, bar: at, by: S.me.p });
+        showBeat(at, "Shot skipped");
         return;
       }
       if (name === "panel") { S.panel = data.panel; S.targetTeam = null; return paint(); }
@@ -813,6 +877,12 @@
         });
         return;
       }
+      if (name === "endGame") {
+        if (D.host !== S.me.p || D.ended) return paint();
+        S.panel = null;
+        await push({ e: "end", by: S.me.p });
+        return;
+      }
       if (name === "saveAll") {
         const links = Array.prototype.slice.call(document.querySelectorAll(".album a"));
         links.forEach((a, i) => setTimeout(() => { try { a.click(); } catch (e) {} }, i * 400));
@@ -838,17 +908,31 @@
     try {
       const blob = await framePhoto(file, {
         bar: BARS[job.bar].name,
-        team: t.name,
-        label: job.kind === "shot" ? "the shot" : "team selfie"
+        stop: job.bar + 1,
+        total: BARS.length
       });
       const url = await uploadPhoto(blob);
       S.busy = false;
       await push({ e: job.kind === "shot" ? "shot" : "exit", team: t.id, bar: job.bar, url: url, by: S.me.p });
+      showBeat(job.bar, job.kind === "shot" ? "+" + SCORE.shot + " for the shot" : "+" + SCORE.bar + " on the board");
     } catch (err) {
       S.busy = false;
       S.error = err && err.message ? err.message : "That picture did not save.";
       paint();
     }
+  }
+
+  /* one short beat after a bar closes, then it moves on by itself */
+  function showBeat(bar, line) {
+    const next = BARS[bar + 1];
+    S.beat = { name: BARS[bar].name, line: line, next: next ? next.name : null };
+    paint();
+    clearTimeout(S.beatTimer);
+    S.beatTimer = setTimeout(function () {
+      S.beat = null;
+      S.unlockDraft = "";
+      paint();
+    }, 1700);
   }
 
   /* ---------------- paint ---------------- */
@@ -859,6 +943,7 @@
     const focusId = document.activeElement && document.activeElement.id;
     let html = "";
 
+    if (D.ended && S.view === "bar") S.view = "board";
     if (S.view === "join") html = viewJoin();
     else if (!S.me || S.view === "land") html = viewLand();
     else if (!D.started) html = viewLobby();
