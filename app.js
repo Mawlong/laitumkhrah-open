@@ -364,7 +364,7 @@
       x.font = "700 " + size + "px " + face;
       size -= 2;
     } while (size > 52 && x.measureText(meta.bar).width > W - 104);
-    x.fillText(meta.bar, 50, top + 188);
+    x.fillText(meta.bar, 50, top + 176);
     return await new Promise((resolve) => c.toBlob(resolve, "image/jpeg", 0.9));
   }
 
