@@ -1025,6 +1025,36 @@ const drawRules = DATA.drawRules;
   }
 
   let howStage = "idle";
+  let introStep = 0;
+
+  const INTRO = [
+    { art: "◍ ◍ ◍", line: "Six pubs. One drink at each." },
+    { art: "✦", line: "Every pub hides a rule. You learn it inside." },
+    { art: "◉", line: "Every point is a photo. The phone is the camera." }
+  ];
+
+  function renderIntro() {
+    const card = INTRO[Math.min(introStep, INTRO.length - 1)];
+    $("#introArt").textContent = card.art;
+    $("#introLine").textContent = card.line;
+    $("#introDots").innerHTML = INTRO.map((c, i) =>
+      '<span class="dot' + (i === introStep ? " is-on" : i < introStep ? " is-done" : "") + '"></span>').join("");
+    $("#introNext").textContent = introStep >= INTRO.length - 1 ? "Add names" : "Next";
+    $("#introOverlay").hidden = false;
+  }
+
+  function nextIntro() {
+    if (introStep < INTRO.length - 1) {
+      introStep += 1;
+      renderIntro();
+      return;
+    }
+    $("#introOverlay").hidden = true;
+    howStage = "names";
+    renderHow();
+    const f = $("#playerName");
+    if (f) f.focus();
+  }
 
   function renderHow() {
     const body = $("#howBody");
@@ -1075,11 +1105,7 @@ const drawRules = DATA.drawRules;
         '<div class="point-row"><span class="point-badge ' + (row.tone || "") + '">' + esc(row.badge) + "</span>" +
         '<div class="point-copy"><b>' + esc(row.label) + "</b><span>" + esc(row.note) + "</span></div></div>"
       ).join("") + "</div>" +
-      '<div class="route-list" style="margin-top:18px">' + PUBS.map((stop, i) =>
-        '<div class="route-row"><span class="route-n">' + (i + 1) + "</span>" +
-        '<div class="route-main"><b>' + esc(stop.name) + "</b><span>" + esc(stop.drink) + "</span></div>" +
-        (stop.challenge ? '<span class="route-tag">' + esc(stop.challenge) + "</span>" : "") + "</div>"
-      ).join("") + "</div>" +
+
       '<div class="prose">' + RULES.prose.map((line) => "<p>" + esc(line) + "</p>").join("") + "</div>" +
       "</div></details>");
 
@@ -1526,16 +1552,18 @@ const drawRules = DATA.drawRules;
         ctx.stroke();
       }
 
-      const labelAlpha = isHere ? 1 : unlocked ? 0.62 : 0.3;
-      ctx.font = (isHere ? "600 15px " : "500 13px ") + "ui-sans-serif, -apple-system, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "top";
-      ctx.fillStyle = isHere ? "#F2F6FF" : "rgba(242,246,255," + labelAlpha + ")";
-      ctx.fillText(PUBS[i].short, node.x, node.y + 22);
-      if (PUBS[i].challenge) {
-        ctx.fillStyle = "rgba(245,196,81," + (isHere ? 0.85 : 0.35) + ")";
-        ctx.font = "500 11px ui-sans-serif, -apple-system, sans-serif";
-        ctx.fillText(PUBS[i].challenge, node.x, node.y + 40);
+      /* only the pub you are at and the one you walk to are ever named */
+      if (isHere || isNext) {
+        ctx.font = (isHere ? "600 15px " : "500 13px ") + "ui-sans-serif, -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillStyle = isHere ? "#F2F6FF" : "rgba(242,246,255,.62)";
+        ctx.fillText(isHere ? PUBS[i].short : PUBS[i].short, node.x, node.y + 22);
+        if (isHere && PUBS[i].challenge) {
+          ctx.fillStyle = "rgba(245,196,81,.85)";
+          ctx.font = "500 11px ui-sans-serif, -apple-system, sans-serif";
+          ctx.fillText(PUBS[i].challenge, node.x, node.y + 40);
+        }
       }
     });
 
@@ -1736,7 +1764,7 @@ const drawRules = DATA.drawRules;
     const tab = hit("data-view");
     if (tab && tab.dataset.view) { setView(tab.dataset.view); return; }
 
-    if (hit("data-play")) { howStage = "names"; renderHow(); const f = $("#playerName"); if (f) f.focus(); return; }
+    if (hit("data-play")) { introStep = 0; renderIntro(); return; }
 
     if (hit("data-add-player")) { addPlayer(); return; }
 
@@ -1828,6 +1856,7 @@ const drawRules = DATA.drawRules;
     takeShot(event.target.files && event.target.files[0]);
   });
 
+  $("#introNext").addEventListener("click", nextIntro);
   $("#labelClose").addEventListener("click", () => { $("#labelOverlay").hidden = true; });
   $("#mapBoardBtn").addEventListener("click", () => setView("tally"));
   $("#photoBtn").addEventListener("click", () => { drawPhotoFrame(); $("#photoOverlay").hidden = false; });

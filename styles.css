@@ -520,3 +520,16 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
 
 /* the hero owns the name while the landing is on screen */
 body.on-landing .brand-text { display: none; }
+
+/* ---------- the intro cards ---------- */
+
+.sheet.intro { text-align: center; display: grid; gap: 18px; padding: 26px 20px; }
+.intro-art {
+  font-family: var(--head); font-size: 46px; letter-spacing: .18em; color: var(--gold);
+  min-height: 96px; display: grid; place-items: center;
+}
+.intro-line { margin: 0; font-family: var(--head); font-size: 24px; line-height: 1.2; color: var(--ink); }
+.intro-dots { display: flex; gap: 8px; justify-content: center; }
+.intro-dots .dot { width: 7px; height: 7px; border-radius: 999px; background: rgba(255, 255, 255, .18); }
+.intro-dots .dot.is-on { background: var(--gold); width: 20px; }
+.intro-dots .dot.is-done { background: rgba(245, 196, 81, .45); }
