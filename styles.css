@@ -648,7 +648,7 @@ body.on-landing::after {
   content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
   background:
     linear-gradient(180deg, rgba(6, 24, 15, .38) 0%, rgba(6, 24, 15, .26) 30%, rgba(6, 24, 15, .74) 60%, rgba(6, 24, 15, .96) 80%, #06180F 95%),
-    url("hero.jpg") center top / cover no-repeat;
+    url("hero.jpg?v=2") center top / cover no-repeat;
 }
 body.on-landing .land-name { text-shadow: 0 2px 26px rgba(0, 0, 0, .8), 0 0 2px rgba(0, 0, 0, .9); }
 body.on-landing .land-line { color: #F3E8D6; text-shadow: 0 1px 16px rgba(0, 0, 0, .85); }
