@@ -197,8 +197,8 @@
     if (p && p.catch) p.catch(function () {});
   }
   function tunePause() { if (tune) { try { tune.pause(); } catch (e) {} } }
-  function muteBtn() {
-    return '<button class="mute" data-act="mute" aria-label="' +
+  function muteBtn(top) {
+    return '<button class="mute' + (top ? " mute-top" : "") + '" data-act="mute" aria-label="' +
       (S.muted ? "Unmute the music" : "Mute the music") + '">' + (S.muted ? "🔇" : "🔊") + '</button>';
   }
 
@@ -403,7 +403,7 @@
       hostBlock = '<p class="dim">Waiting for the host to start the game.</p>';
     }
 
-    return '<div class="screen">' + muteBtn() +
+    return '<div class="screen">' + muteBtn(true) +
       '<div class="top" style="padding-right:54px"><h2>Lobby 🎅</h2><span class="spacer"></span><span class="pill">Room <b style="margin-left:4px">' + esc(S.room) + '</b></span></div>' +
       '<div class="card players"><div class="label">In the room (' + players.length + ')</div><div class="rows">' + rows + '</div></div>' +
       hostBlock +
