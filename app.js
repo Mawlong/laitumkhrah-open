@@ -1289,14 +1289,10 @@ const drawRules = DATA.drawRules;
     const html = [];
 
     if (drawn) {
-      const ranked = rankedTeams();
       html.push('<div class="land">' +
         '<h1 class="land-name">The Laitumkhrah Open</h1>' +
-        '<p class="land-line">' + (isComplete() ? "Full time." : "Stop " + (currentHoleIndex() + 1) + " of " + PUBS.length + ".") + "</p>" +
+        '<p class="land-line">' + (isComplete() ? "Full time" : "Stop " + (currentHoleIndex() + 1) + " of " + PUBS.length) + "</p>" +
         '<button class="btn primary play" type="button" data-open-map>' + (isComplete() ? "See the tally" : "Back to the map") + "</button>" +
-        '<div class="chip-row">' + ranked.map((r) =>
-          '<span class="mini-chip"><b>' + r.points + "</b>" + esc(r.team.name) + "</span>").join("") + "</div>" +
-        '<button class="btn ghost" style="margin-top:12px" type="button" data-reset>Start over</button>' +
         "</div>");
       body.innerHTML = html.join("");
       return;
@@ -1525,16 +1521,13 @@ const drawRules = DATA.drawRules;
       '<p class="lede">' + DATA.listEntries().length + " pictures on the roll.</p></div>" +
       '<div class="card section-gap"><div class="eyebrow">The count</div>' +
       '<div class="board" style="margin-top:12px">' + boardRows() + "</div></div>" +
-      '<div class="card section-gap"><div class="eyebrow">The night card</div>' +
-      '<canvas id="scoreCanvas" class="night-card" aria-label="The night in pictures"></canvas>' +
-      '<div class="sheet-row"><button class="btn primary" id="saveScore" type="button">Save the card</button></div></div>' +
+
       '<div class="card section-gap"><div class="eyebrow">Shot of the night · +' + POINTS.night + "</div>" +
       '<div class="pick-row">' + DATA.getNight().teams.map((t) =>
         '<button class="pick' + (photoOf("night", { team: t.id }) ? " is-won" : "") + '" type="button" data-capture="night" data-team="' + t.id + '">' +
         esc(t.name) + "</button>").join("") + "</div></div>" +
       '<div class="pub-actions"><button class="btn ghost" type="button" data-reset>Start over</button></div>';
-    const canvas = $("#scoreCanvas");
-    if (canvas) { drawScoreCard(canvas); captureSaveBlob("score", canvas); }
+
   }
 
   function plural(n, word) {

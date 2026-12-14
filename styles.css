@@ -1044,3 +1044,14 @@ body.stage-tight .land { padding-top: 12vh; }
 
 /* icon tiles and decorative glyphs are decoration: the words already say it */
 [class*="ico"], [class*="icon"], [class*="-ico"] { display: none !important; }
+
+/* one accent: the primary action. The active tab is neutral. */
+.tab.is-active { background: transparent !important; border: 0 !important; color: var(--ink) !important; font-weight: 700 !important; }
+.tab { color: var(--dim-2) !important; }
+
+/* the tally reads as a list, not a scoreboard */
+.board-row { border-top: 1px solid var(--line) !important; padding: 12px 0 !important; }
+.board-row:first-child { border-top: 0 !important; }
+.rank, .bd-pts { font-size: 15px !important; color: var(--ink) !important; font-weight: 700 !important; }
+.pick { border-radius: 10px !important; border: 1px solid var(--line) !important; background: transparent !important; color: var(--ink) !important; }
+.pick.is-won { border-color: var(--line-strong) !important; color: var(--ink) !important; }
