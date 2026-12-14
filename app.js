@@ -1814,7 +1814,7 @@ const drawRules = DATA.drawRules;
         const nameY = node.y + (below ? 22 : -20) * k;
         ctx.fillText(PUBS[i].short, node.x, nameY);
         if (isHere && PUBS[i].challenge) {
-          ctx.fillStyle = "rgba(245,196,81,.95)";
+          ctx.fillStyle = "rgba(255,255,255,.55)";
           ctx.font = "600 " + Math.round(11.5 * k) + "px ui-sans-serif, -apple-system, sans-serif";
           ctx.fillText(PUBS[i].challenge, node.x, nameY + (below ? 18 : -18) * k);
         }
@@ -1822,22 +1822,11 @@ const drawRules = DATA.drawRules;
       }
     });
 
-    const glow = 16 + Math.sin(pulse) * 4;
-    const grad = ctx.createRadialGradient(marker.x, marker.y, 2, marker.x, marker.y, glow + 16);
-    grad.addColorStop(0, "rgba(255,255,255,.9)");
-    grad.addColorStop(0.45, "rgba(245,196,81,.35)");
-    grad.addColorStop(1, "rgba(245,196,81,0)");
-    ctx.fillStyle = grad;
+    /* the stop you are at: one plain gold dot, the only accent on the map */
     ctx.beginPath();
-    ctx.arc(marker.x, marker.y, glow + 16, 0, Math.PI * 2);
+    ctx.arc(marker.x, marker.y, 8, 0, Math.PI * 2);
+    ctx.fillStyle = "#E8B84B";
     ctx.fill();
-    ctx.beginPath();
-    ctx.arc(marker.x, marker.y, 7, 0, Math.PI * 2);
-    ctx.fillStyle = "#FFF6DC";
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = "rgba(10,15,28,.85)";
-    ctx.stroke();
 
     ctx.restore();
   }
