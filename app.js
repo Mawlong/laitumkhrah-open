@@ -376,9 +376,9 @@
 
   function nav(active) {
     return '<div class="nav">' +
-      (D.ended ? ['board', 'album'] : ['bar', 'board', 'album']).map((v) =>
+      (D.ended ? ['map', 'board', 'album'] : ['bar', 'map', 'board', 'album']).map((v) =>
         '<button class="' + (active === v ? 'on' : '') + '" data-act="tab" data-view="' + v + '">' +
-        (v === 'bar' ? 'Bar' : v === 'board' ? 'Board' : 'Photos') + '</button>'
+        (v === 'bar' ? 'Bar' : v === 'map' ? 'Map' : v === 'board' ? 'Board' : 'Photos') + '</button>'
       ).join('') + '</div>';
   }
 
@@ -525,7 +525,7 @@
     const head =
       '<div class="top"><h2>' + esc(t.name) + '</h2></div>' +
       '<p class="small" style="margin:-8px 0 0">' + esc(names) + '</p>' +
-      mapStrip(bar) + mapNote(bar);
+      mapNote(bar);
 
     if (bar >= BARS.length) {
       return '<div class="screen">' + head +
@@ -596,6 +596,39 @@
     }
 
     return '<div class="screen">' + head + body + nav("bar") + '</div>';
+  }
+
+  /* the progress view: all six stops, what the room has closed, what is next */
+  function viewMap() {
+    const t = S.myTeam;
+    const mine = t ? barIndexFor(D, t.id) : BARS.length;
+    const teams = D.teams;
+    const total = teams.length;
+    const rows = BARS.map((b, i) => {
+      const doneBy = teams.filter((x) => D.exits.some((e) => e.team === x.id && e.bar === i)).length;
+      const reached = i <= mine;
+      const isNow = t && i === mine && mine < BARS.length;
+      const isNext = t && i === mine + 1;
+      const named = reached || isNext || D.ended;
+      const cls = doneBy >= total && total > 0 ? "stop done" : i === mine ? "stop now" : i === mine + 1 ? "stop next" : "stop";
+      const note = isNow ? "You are here"
+        : isNext ? "Next stop"
+        : doneBy >= total && total > 0 ? "All " + total + " teams done"
+        : doneBy ? doneBy + " of " + total + " teams done"
+        : "Nobody yet";
+      return '<div class="row"><span class="' + cls + '" style="flex:0 0 auto;margin-right:10px">' + (i + 1) + '</span>' +
+        '<span class="name">' + (named ? esc(b.name) : "Stop " + (i + 1)) +
+        '<span class="small" style="display:block;font-weight:400">' + esc(note) + '</span></span></div>';
+    }).join("");
+    const headline = !t ? "The room's route"
+      : mine >= BARS.length ? "All six stops done 🎄"
+      : "Stop " + (mine + 1) + " of " + BARS.length;
+    return '<div class="screen">' +
+      '<div class="top"><h2>The route 🎄</h2></div>' +
+      '<p class="small" style="margin:-8px 0 0">' + esc(headline) + '</p>' +
+      '<div class="card"><div class="rows">' + rows + '</div></div>' +
+      nav("map") +
+      '</div>';
   }
 
   function boardRows() {
@@ -969,9 +1002,11 @@
     let html = "";
 
     if (D.ended && S.view === "bar") S.view = "board";
+    if (!D.started && S.view === "map") S.view = "lobby";
     if (S.view === "join") html = viewJoin();
     else if (!S.me || S.view === "land") html = viewLand();
     else if (!D.started) html = viewLobby();
+    else if (S.view === "map") html = viewMap();
     else if (S.view === "board") html = viewBoard();
     else if (S.view === "album") html = viewAlbum();
     else if (S.myTeam) html = viewBar();
