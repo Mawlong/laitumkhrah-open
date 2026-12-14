@@ -23,7 +23,7 @@
     { name: "Roma", shot: true, drink: ["One shot of whiskey"] }
   ];
 
-  const SCORE = { bar: 2, shot: 3, hand: 0.2, phrase: 0.2 };
+  const SCORE = { bar: 2, shot: 3, hand: 0.2, phrase: 0.2, letter: 2 };
 
   /* one colour per team, so a player can see whose phone they are holding.
      No gold (the lit stop owns that), and no red/green pair: blue, pink, violet, teal. */
@@ -260,7 +260,7 @@
   function derive() {
     const d = {
       players: [], size: 2, started: false, teams: [], unlocks: {}, skips: {}, exits: [], shots: [],
-      penalties: [], bonuses: [], extras: [], host: null, ended: false, gone: {}
+      penalties: [], bonuses: [], extras: [], reveals: [], host: null, ended: false, gone: {}
     };
     const seen = {};
     S.rows.forEach((row) => {
@@ -284,6 +284,7 @@
       if (ev.e === "penalty_off") d.penalties.forEach((p) => { if (p.id === ev.id) p.removed = true; });
       if (ev.e === "bonus") d.bonuses.push(ev);
       if (ev.e === "bonus_off") d.bonuses.forEach((b) => { if (b.id === ev.id) b.removed = true; });
+      if (ev.e === "reveal") d.reveals.push(ev);
     });
     d.players = d.players.filter((p) => !d.gone[p.p]);
     if (d.host && d.gone[d.host]) d.host = d.players.length ? d.players[0].p : null;
@@ -308,6 +309,7 @@
       if (x.byTeam === teamId) pts += SCORE[x.kind] || SCORE.hand;
     });
     d.bonuses.forEach((b) => { if (b.to === teamId) pts += Number(b.points) || 0; });
+    d.reveals.forEach((x) => { if (x.team === teamId) pts -= SCORE.letter; });
     return round1(pts);
   }
   function barsDone(d, teamId) { return d.exits.filter((e) => e.team === teamId).length; }
@@ -334,7 +336,7 @@
     return b.drink[idx % b.drink.length];
   }
 
-  let D = { players: [], size: 2, started: false, teams: [], unlocks: {}, skips: {}, exits: [], shots: [], penalties: [], bonuses: [], extras: [], host: null, ended: false, gone: {} };
+  let D = { players: [], size: 2, started: false, teams: [], unlocks: {}, skips: {}, exits: [], shots: [], penalties: [], bonuses: [], extras: [], reveals: [], host: null, ended: false, gone: {} };
 
   /* ---------------- photo frame ---------------- */
 
@@ -584,12 +586,14 @@
     if (!unlocked) {
       const draft = (S.unlockDraft || "").toUpperCase().replace(/[^A-Z]/g, "");
       let slots = "", k = 0;
+      const shown = D.reveals.filter((x) => x.team === teamId && x.bar === bar).map((x) => x.i);
       for (let i = 0; i < letters.length; i++) {
         if (i === idx) {
           slots += '<span class="slot mine">' + esc(letters[i]) + '</span>';
         } else {
           const c = draft[k++] || "";
-          slots += '<span class="slot' + (c ? "" : " empty") + '">' + (c || "·") + '</span>';
+          const hint = !c && shown.indexOf(i) >= 0 ? '<i class="hint">' + esc(letters[i]) + '</i>' : "·";
+          slots += '<span class="slot' + (c ? "" : " empty") + (shown.indexOf(i) >= 0 ? " shown" : "") + '">' + (c || hint) + '</span>';
         }
       }
       const full = draft.length >= letters.length - 1;
@@ -808,6 +812,23 @@
       '<button data-act="panel" data-panel="penalty">Add a penalty</button>' +
       '<button data-act="panel" data-panel="bonus">Add points</button>' +
       '</div>';
+    const revealRows = (!D.ended && D.host === S.me.p) ? D.teams.map((t) => {
+      const bar = barIndexFor(D, t.id);
+      if (bar >= BARS.length) return "";
+      const letters = lettersFor(S.room, t.id, bar, t.members.length);
+      const shown = D.reveals.filter((x) => x.team === t.id && x.bar === bar).map((x) => x.i);
+      const mine = t.members.indexOf(S.me.p);
+      const left = letters.map((l, i) => i).filter((i) => shown.indexOf(i) < 0 && i !== mine);
+      if (!left.length) return "";
+      return '<div class="row"><span class="name">' + esc(t.name) +
+        '<span class="small" style="display:block;font-weight:400">' + esc(BARS[bar].name) + ' · stuck without a letter</span></span>' +
+        '<button class="tiny ghost" data-act="reveal" data-team="' + esc(t.id) + '">Reveal \u22122</button></div>';
+    }).join("") : "";
+    const revealCard = revealRows
+      ? '<div class="card"><div class="label">Reveal a missing letter</div><div class="rows">' + revealRows + '</div>' +
+        '<p class="small" style="margin:8px 0 0">Only for a phone that is really gone. Costs the team ' + SCORE.letter + ' points.</p></div>'
+      : "";
+
     const endControl = (D.host === S.me.p && !D.ended && S.panel !== "end")
       ? '<button class="quiet" data-act="panel" data-panel="end">End the night</button>' : "";
 
@@ -819,6 +840,7 @@
       (D.ended ? '<button class="primary" data-act="leave">Back to the home screen</button>' : '') +
       seg +
       panel +
+      revealCard +
       endControl +
       (penalties ? '<div class="card"><div class="label">Penalties</div><div class="rows">' + penalties + '</div></div>' : "") +
       (bonuses ? '<div class="card"><div class="label">Bonus points</div><div class="rows">' + bonuses + '</div></div>' : "") +
@@ -1005,6 +1027,23 @@
         S.rules = false;
         try { localStorage.setItem(LS + "-rules-" + S.room, "1"); } catch (e) {}
         return paint();
+      }
+      if (name === "reveal") {
+        if (D.host !== S.me.p || D.ended) return paint();
+        const t = D.teams.filter((x) => x.id === data.team)[0];
+        if (!t) return paint();
+        const bar = barIndexFor(D, t.id);
+        if (bar >= BARS.length) return paint();
+        const letters = lettersFor(S.room, t.id, bar, t.members.length);
+        const shown = D.reveals.filter((x) => x.team === t.id && x.bar === bar).map((x) => x.i);
+        const mineIdx = t.members.indexOf(S.me.p);
+        let pick = -1;
+        for (let i = 0; i < letters.length; i++) {
+          if (shown.indexOf(i) < 0 && i !== mineIdx) { pick = i; break; }
+        }
+        if (pick < 0) return paint();
+        await push({ e: "reveal", team: t.id, bar: bar, i: pick, by: S.me.p });
+        return;
       }
       if (name === "tab") { S.view = data.view; S.panel = null; S.targetTeam = null; return paint(); }
       if (name === "goBar") { S.view = "bar"; return paint(); }
