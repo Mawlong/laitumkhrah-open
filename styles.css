@@ -537,3 +537,8 @@ body.on-landing .brand-text { display: none; }
 /* nothing to navigate to before the game starts */
 body.on-landing .tabs { display: none; }
 body.on-landing #main { padding-bottom: 24px; }
+
+/* the room code, kept quiet under the names */
+.room-row { display: flex; gap: 8px; margin-top: 12px; }
+.room-row input { flex: 1; min-width: 0; letter-spacing: .18em; text-transform: uppercase; }
+.room-note { margin: 8px 0 0; font-size: 12px; color: rgba(196, 210, 238, .55); }

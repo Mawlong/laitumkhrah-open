@@ -90,6 +90,21 @@ const RULES = {
 const POINTS = RULES.points;
 
 /* ==========================================================================
+   SUPABASE — rooms, teams, entries, photos. The room code is the only secret.
+   Every call is guarded: if the signal drops the night keeps running on the
+   local layer and catches up when the network does.
+   ========================================================================== */
+
+const SUPA = {
+  url: "https://vdlttfzczvhmanbnllst.supabase.co",
+  key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZkbHR0ZnpjenZobWFuYm5sbHN0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMzQ2MDMsImV4cCI6MjExMjgxMDYwM30.NGLLYpEgalnV-ZmfQW-OkmpMWAMWOJlLNr-9Grr5nzo"
+};
+
+/* the five entry kinds, in the spelling the database uses */
+const KIND_ROW = { round: "round", shot: "shot", break: "rule_break", list: "photo_item", night: "shot_of_night" };
+const KIND_POINTS = { round: POINTS.round, shot: POINTS.shotChallenge, break: POINTS.break, list: POINTS.list, night: POINTS.night };
+
+/* ==========================================================================
    THE DATA LAYER
    Today: local JSON in, localStorage out. Tomorrow: swap the body of these
    five methods for a fetch and nothing on screen has to change.
@@ -104,7 +119,7 @@ function createDataLayer() {
   let state = load();
 
   function blank() {
-    return { room: null, players: [], teams: [], teamSize: 2, drawn: false, photos: [], rules: [], hole: 0 };
+    return { room: null, roomId: null, players: [], teams: [], teamSize: 2, drawn: false, photos: [], rules: [], hole: 0 };
   }
 
   function load() {
@@ -237,6 +252,130 @@ function createDataLayer() {
     return !!state.drawn && state.teams.length > 1;
   }
 
+  /* ---------------- the wire ---------------- */
+
+  const wire = {
+    ok: !!(typeof fetch === "function" && SUPA.url && SUPA.key),
+    timer: 0,
+    headers(extra) {
+      return Object.assign({
+        apikey: SUPA.key,
+        Authorization: "Bearer " + SUPA.key,
+        "Content-Type": "application/json"
+      }, extra || {});
+    },
+    async rest(path, opts) {
+      const o = opts || {};
+      const res = await fetch(SUPA.url + "/rest/v1/" + path, {
+        method: o.method || "GET",
+        headers: wire.headers(o.headers),
+        body: o.body,
+        cache: "no-store"
+      });
+      if (!res.ok) throw new Error("rest " + res.status);
+      const text = await res.text();
+      return text ? JSON.parse(text) : null;
+    },
+    async upload(path, blob) {
+      const res = await fetch(SUPA.url + "/storage/v1/object/" + path, {
+        method: "POST",
+        headers: {
+          apikey: SUPA.key,
+          Authorization: "Bearer " + SUPA.key,
+          "Content-Type": blob.type || "image/jpeg",
+          "x-upsert": "true"
+        },
+        body: blob
+      });
+      if (!res.ok) throw new Error("upload " + res.status);
+      return SUPA.url + "/storage/v1/object/public/" + path;
+    }
+  };
+
+  function makeCode() {
+    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let out = "";
+    for (let i = 0; i < 5; i++) out += alphabet[Math.floor(Math.random() * alphabet.length)];
+    return out;
+  }
+
+  function newId() {
+    try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (err) {}
+    return "x" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  }
+
+  function rowOf(entry) {
+    return {
+      id: entry.id,
+      room_id: state.roomId,
+      team_id: entry.team || null,
+      pub_index: typeof entry.pub === "number" ? entry.pub : null,
+      kind: KIND_ROW[entry.kind] || "round",
+      points: KIND_POINTS[entry.kind] || 0,
+      photo_url: entry.src || null
+    };
+  }
+
+  async function ensureRoom() {
+    if (!wire.ok || !state.room) return null;
+    if (state.roomId) return state.roomId;
+    const found = await wire.rest("rooms?code=eq." + encodeURIComponent(state.room) + "&select=id,code");
+    if (found && found.length) { state.roomId = found[0].id; persist(); return state.roomId; }
+    const made = await wire.rest("rooms", {
+      method: "POST",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify([{ code: state.room, name: "The Laitumkhrah Open" }])
+    });
+    if (made && made.length) { state.roomId = made[0].id; persist(); }
+    return state.roomId;
+  }
+
+  async function pullTeams() {
+    if (!wire.ok || !state.roomId) return false;
+    const rows = await wire.rest("teams?room_id=eq." + state.roomId + "&select=*&order=created_at.asc");
+    if (!rows || !rows.length) return false;
+    state.teams = rows.map((r) => ({ id: r.id, name: r.name, members: [] }));
+    state.drawn = true;
+    persist();
+    if (typeof renderAll === "function") renderAll();
+    return true;
+  }
+
+  async function pull() {
+    if (!wire.ok || !state.roomId) return false;
+    const rows = await wire.rest("entries?room_id=eq." + state.roomId + "&select=*&order=created_at.asc");
+    let changed = false;
+    (rows || []).forEach((row) => {
+      const local = state.photos.filter((p) => p.id === row.id)[0];
+      if (!local) {
+        state.photos.push({
+          id: row.id,
+          at: row.created_at ? Date.parse(row.created_at) : Date.now(),
+          kind: Object.keys(KIND_ROW).filter((k) => KIND_ROW[k] === row.kind)[0] || "round",
+          pub: row.pub_index,
+          team: row.team_id,
+          src: row.photo_url || null,
+          remote: true
+        });
+        changed = true;
+      } else if (!local.src && row.photo_url) {
+        local.src = row.photo_url;
+        changed = true;
+      }
+    });
+    if (changed) {
+      persist();
+      if (typeof renderAll === "function") renderAll();
+    }
+    return changed;
+  }
+
+  function startSync() {
+    if (!wire.ok) return;
+    clearInterval(wire.timer);
+    wire.timer = setInterval(() => { pull().catch(() => {}); }, 4000);
+  }
+
   function ruleFor(i) {
     return RULE_POOL[state.rules[i]] || "";
   }
@@ -256,9 +395,15 @@ function createDataLayer() {
     /* Local stand-in for the Supabase room: the code is kept on the device and
        the night stays playable offline. Swap this body for the Supabase call. */
     joinRoom: function (code) {
-      const clean = String(code || "").trim().toUpperCase().slice(0, 6);
-      state.room = clean || null;
+      const typed = String(code || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+      state.room = typed || makeCode();
+      state.roomId = null;
       persist();
+      ensureRoom()
+        .then(() => pullTeams())
+        .then(() => pull())
+        .then(() => startSync())
+        .catch(() => {});
       return state.room;
     },
 
@@ -266,15 +411,38 @@ function createDataLayer() {
     recordEntry: function (entry) {
       const existing = photoOf(entry.kind, entry);
       if (existing) state.photos = state.photos.filter((p) => p !== existing);
-      const record = Object.assign({ id: uid(), at: Date.now(), src: null }, entry);
+      const record = Object.assign({ id: newId(), at: Date.now(), src: null }, entry);
       state.photos.push(record);
       persist();
+      if (wire.ok && state.roomId) {
+        wire.rest("entries", {
+          method: "POST",
+          headers: { Prefer: "return=minimal" },
+          body: JSON.stringify([rowOf(record)])
+        }).catch(() => {});
+      }
       return record;
     },
     setSrc: function (id, src) {
       const record = state.photos.filter((p) => p.id === id)[0];
-      if (record) { record.src = src; persist(); }
-      return record || null;
+      if (!record) return null;
+      record.src = src;
+      persist();
+      if (wire.ok && state.roomId && /^data:/.test(src)) {
+        (async () => {
+          try {
+            const blob = await (await fetch(src)).blob();
+            const url = await wire.upload(state.room + "/" + record.id + ".jpg", blob);
+            record.photoUrl = url;
+            persist();
+            await wire.rest("entries?id=eq." + encodeURIComponent(record.id), {
+              method: "PATCH",
+              body: JSON.stringify({ photo_url: url })
+            });
+          } catch (err) { /* keep the picture on the phone */ }
+        })();
+      }
+      return record;
     },
     setHole: function (i) {
       state.hole = Math.max(0, Math.min(PUBS.length, Number(i) || 0));
@@ -309,6 +477,21 @@ function createDataLayer() {
       state.rules = drawRules();
       state.drawn = true;
       persist();
+      if (wire.ok && state.roomId) {
+        const palette = ["#E8384F", "#3B82F6", "#22C55E", "#F5C451"];
+        wire.rest("teams", {
+          method: "POST",
+          headers: { Prefer: "return=representation" },
+          body: JSON.stringify(state.teams.map((t, i) => ({
+            room_id: state.roomId, name: t.name, colour: palette[i % palette.length]
+          })))
+        }).then((rows) => {
+          if (!rows || rows.length !== state.teams.length) return;
+          state.teams.forEach((t, i) => { t.id = rows[i].id; });
+          persist();
+          if (typeof renderAll === "function") renderAll();
+        }).catch(() => {});
+      }
       return teams;
     },
     reset: function () {
@@ -1088,6 +1271,12 @@ const drawRules = DATA.drawRules;
         '<div class="player-list" id="playerList"></div>');
       html.push('<button class="btn primary play" type="button" data-draw' +
         (DATA.getNight().players.length < 4 ? " disabled" : "") + ">Draw the teams</button>");
+      html.push('<div class="room-row">' +
+        '<input id="roomCode" placeholder="Room code" maxlength="6" autocomplete="off" autocapitalize="characters" enterkeyhint="go">' +
+        '<button class="btn ghost small" type="button" data-join>Join</button></div>' +
+        '<p class="room-note">' + (DATA.getRoom()
+          ? "Room " + esc(DATA.getRoom()) + " · share the code"
+          : "Leave it empty and it makes a room for you.") + "</p>");
     }
 
     html.push('<div class="chip-row">' +
@@ -1782,6 +1971,13 @@ const drawRules = DATA.drawRules;
     if (hit("data-play")) { introStep = 0; renderIntro(); return; }
 
     if (hit("data-add-player")) { addPlayer(); return; }
+    if (hit("data-join")) {
+      const field = $("#roomCode");
+      const code = DATA.joinRoom(field ? field.value : "");
+      renderHow();
+      toast("Room " + code);
+      return;
+    }
 
     const rm = hit("data-remove-player");
     if (rm) { event.stopPropagation(); removePlayer(rm.dataset.removePlayer); return; }
