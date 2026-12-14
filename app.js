@@ -1294,7 +1294,7 @@
     const t = ev.target;
     if (t.id === "codeInput") S.joinCode = t.value.toUpperCase();
     if (t.id === "nameInput") S.nameDraft = t.value.slice(0, 18);
-    if (t.id === "unlockInput") { S.unlockDraft = t.value.toUpperCase(); paintSlots(); }
+    if (t.id === "unlockInput") { S.unlockDraft = t.value.toUpperCase(); paintSlots(); savePlace(); }
   });
 
   app.addEventListener("keydown", (ev) => {
