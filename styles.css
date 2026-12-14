@@ -834,7 +834,8 @@ body.on-landing .ornaments svg { width: 152px; height: 182px; }
 body.stage-tight .hero-shot { display: none; }
 body.stage-tight .land-name { font-size: 19px; letter-spacing: -.01em; color: var(--dim-2); font-weight: 700; }
 body.stage-tight .land-line { display: none; }
-body.stage-tight .room-card, body.stage-tight .join-card { margin-top: 12px; }
+body.stage-tight .room-card, body.stage-tight .join-card { margin-top: 6vh; }
+body.stage-tight .ornaments { display: none; }
 
 /* the tree now lives inside the landing card, not behind the page */
 body.on-landing::after { content: none; }
