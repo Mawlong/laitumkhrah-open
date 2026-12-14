@@ -1058,3 +1058,8 @@ body.stage-tight .land { padding-top: 12vh; }
 
 /* the map card fills what is left of the screen under the flat tab bar */
 #view-map .map-wrap { height: calc(100dvh - 218px) !important; }
+
+/* the tally fits one screen: tighter gaps, plain rows inside the sections */
+#view-tally .section-gap { margin-top: 16px !important; }
+#view-tally .pub-actions { margin-top: 14px !important; }
+#view-tally .board-row { background: transparent !important; border-radius: 0 !important; box-shadow: none !important; }
