@@ -1310,12 +1310,12 @@ const drawRules = DATA.drawRules;
       /* the reference: headline, one line under it, art floating in the glow,
          one pill at the bottom. Nothing else. */
       html.push('<h1 class="land-name">Time for the<br>Laitumkhrah Open</h1>' +
-        '<p class="land-line">Six pubs. One drink. One photo each.</p>' +
+        '<p class="land-line">Six pubs. One photo each.</p>' +
         '<div class="hero-shot"><img src="hero.jpg?v=3" alt="A Christmas tree in the lobby"></div>' +
         '<button class="swipe-pill" type="button" data-play>' +
         '<span class="swipe-btn" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" ' +
         'stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' +
-        '<path d="M6 15l6-6 6 6"/><path d="M6 20l6-6 6 6"/></svg></span>' +
+        '<path d="M6 13l6-6 6 6"/><path d="M6 19l6-6 6 6"/></svg></span>' +
         '<span class="swipe-text">Swipe up to tee off</span></button>');
     } else {
       html.push('<div class="hero-shot"><img src="hero.jpg?v=3" alt="A Christmas tree in the lobby">' +

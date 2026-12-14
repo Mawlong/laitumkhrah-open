@@ -818,7 +818,7 @@ body.on-landing .land-line { color: var(--dim); text-shadow: none; }
 body.on-landing {
   padding-bottom: 0;
   background:
-    radial-gradient(62% 30% at 50% 52%, rgba(226, 88, 52, .50), rgba(226, 88, 52, 0) 72%),
+    radial-gradient(70% 34% at 50% 54%, rgba(238, 96, 52, .62), rgba(226, 88, 52, 0) 74%),
     radial-gradient(90% 46% at 50% 100%, rgba(6, 24, 15, .96), rgba(6, 24, 15, 0) 62%),
     linear-gradient(180deg, #4A1119 0%, #33101A 34%, #1A0E14 66%, #071A11 100%);
   background-attachment: fixed;
@@ -837,21 +837,21 @@ body.on-landing .land-name {
 }
 body.on-landing .land-line {
   margin: 11px 0 0; font-size: 13.5px; line-height: 1.45;
-  color: rgba(255, 247, 234, .70); max-width: 28ch; text-align: center;
+  color: rgba(255, 247, 234, .72); max-width: 34ch; text-align: center; white-space: nowrap;
 }
 
 /* the photo becomes an object in the scene: black falls away, the edges fade */
 body.on-landing .hero-shot {
-  flex: 1 1 auto; min-height: 0; width: 100%; margin: 0; padding: 0;
+  position: relative; flex: 1 1 auto; min-height: 0; width: 100%; margin: 0; padding: 0;
   border-radius: 0; background: none; box-shadow: none; overflow: visible;
-  display: grid; place-items: center;
 }
 body.on-landing .hero-shot::after { content: none; }
 body.on-landing .hero-shot img {
-  width: 100%; height: 100%; object-fit: cover; object-position: 50% 34%;
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: contain; object-position: 50% 50%;
   mix-blend-mode: screen;
-  -webkit-mask-image: radial-gradient(62% 56% at 50% 48%, #000 38%, rgba(0, 0, 0, .55) 66%, transparent 86%);
-  mask-image: radial-gradient(62% 56% at 50% 48%, #000 38%, rgba(0, 0, 0, .55) 66%, transparent 86%);
+  -webkit-mask-image: radial-gradient(66% 62% at 50% 50%, #000 40%, rgba(0, 0, 0, .5) 68%, transparent 88%);
+  mask-image: radial-gradient(66% 62% at 50% 50%, #000 40%, rgba(0, 0, 0, .5) 68%, transparent 88%);
 }
 body.on-landing .hero-tag { display: none; }
 
