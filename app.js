@@ -330,6 +330,23 @@ function createDataLayer() {
     return state.roomId;
   }
 
+  async function postTeams() {
+    if (!wire.ok || !state.roomId || !state.teams.length) return false;
+    const palette = ["#E8384F", "#3B82F6", "#22C55E", "#F5C451"];
+    const rows = await wire.rest("teams", {
+      method: "POST",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify(state.teams.map((t, i) => ({
+        room_id: state.roomId, name: t.name, colour: palette[i % palette.length]
+      })))
+    });
+    if (!rows || rows.length !== state.teams.length) return false;
+    state.teams.forEach((t, i) => { t.id = rows[i].id; });
+    persist();
+    if (typeof renderAll === "function") renderAll();
+    return true;
+  }
+
   async function pullTeams() {
     if (!wire.ok || !state.roomId) return false;
     const rows = await wire.rest("teams?room_id=eq." + state.roomId + "&select=*&order=created_at.asc");
@@ -404,6 +421,7 @@ function createDataLayer() {
         .then(() => pull())
         .then(() => startSync())
         .catch(() => {});
+      startSync();
       return state.room;
     },
 
@@ -414,7 +432,7 @@ function createDataLayer() {
       const record = Object.assign({ id: newId(), at: Date.now(), src: null }, entry);
       state.photos.push(record);
       persist();
-      if (wire.ok && state.roomId) {
+      if (wire.ok && state.roomId && record.team) {
         wire.rest("entries", {
           method: "POST",
           headers: { Prefer: "return=minimal" },
@@ -477,21 +495,7 @@ function createDataLayer() {
       state.rules = drawRules();
       state.drawn = true;
       persist();
-      if (wire.ok && state.roomId) {
-        const palette = ["#E8384F", "#3B82F6", "#22C55E", "#F5C451"];
-        wire.rest("teams", {
-          method: "POST",
-          headers: { Prefer: "return=representation" },
-          body: JSON.stringify(state.teams.map((t, i) => ({
-            room_id: state.roomId, name: t.name, colour: palette[i % palette.length]
-          })))
-        }).then((rows) => {
-          if (!rows || rows.length !== state.teams.length) return;
-          state.teams.forEach((t, i) => { t.id = rows[i].id; });
-          persist();
-          if (typeof renderAll === "function") renderAll();
-        }).catch(() => {});
-      }
+      ensureRoom().then(() => postTeams()).catch(() => {});
       return teams;
     },
     reset: function () {
