@@ -195,6 +195,7 @@
     nameDraft: "",
     nameMode: "create",
     travel: null,
+    savedView: null,
     beatTarget: null,
     nick: null,
     busy: false,
@@ -230,7 +231,7 @@
 
   function saveIdentity() {
     try {
-      localStorage.setItem(LS, JSON.stringify({ room: S.room, roomId: S.roomId, logTeam: S.logTeam, me: S.me }));
+      localStorage.setItem(LS, JSON.stringify({ room: S.room, roomId: S.roomId, logTeam: S.logTeam, me: S.me, view: S.view, draft: S.unlockDraft }));
     } catch (e) {}
   }
   function loadIdentity() {
@@ -240,6 +241,8 @@
       const it = JSON.parse(raw);
       if (!it || !it.room || !it.me) return false;
       S.room = it.room; S.roomId = it.roomId; S.logTeam = it.logTeam; S.me = it.me;
+      S.savedView = it.view || null;
+      S.unlockDraft = it.draft || "";
       return true;
     } catch (e) { return false; }
   }
@@ -1158,6 +1161,26 @@
     }, 2200);
   }
 
+  /* keep the place and the half-typed code so a reload lands where they were */
+  let lastSaved = "";
+  function savePlace() {
+    if (!S.room || !S.me) return;
+    const sig = S.view + "|" + (S.unlockDraft || "");
+    if (sig === lastSaved) return;
+    lastSaved = sig;
+    saveIdentity();
+  }
+
+  /* the back button moves inside the night, never out of it */
+  function guardHistory() {
+    if (!S.room) return;
+    try {
+      const want = S.view;
+      if (history.state && history.state.crawlView === want) return;
+      history.pushState({ crawlView: want }, "");
+    } catch (e) {}
+  }
+
   /* ---------------- paint ---------------- */
 
   function paint() {
@@ -1205,6 +1228,8 @@
     else if (S.view === "album") html = viewAlbum();
     else if (S.myTeam) html = viewBar();
     else html = viewLobby();
+
+    if (S.room && S.me) { savePlace(); guardHistory(); }
 
     if (S.error) html = '<div class="warn" style="margin-bottom:12px">' + esc(S.error) + '</div>' + html;
     if (S.busy) html = '<div class="warn" style="margin-bottom:12px">Saving the picture…</div>' + html;
@@ -1293,6 +1318,15 @@
         tuneOn();
       }
     });
+    window.addEventListener("popstate", function (ev) {
+      if (!S.room || !S.me) return;
+      const to = ev.state && ev.state.crawlView;
+      S.beat = null;
+      S.view = to || "map";
+      paint();
+      if (!to) { try { history.pushState({ crawlView: S.view }, ""); } catch (e) {} }
+    });
+
     const params = new URLSearchParams(location.search);
     const shared = (params.get("room") || "").toUpperCase();
     if (loadIdentity() && S.room) {
@@ -1300,7 +1334,11 @@
         S.rows = await fetchRows();
         D = derive();
         S.view = D.started ? (teamOf(D, S.me.p) ? "map" : "board") : "lobby";
+        if (S.savedView && ["map", "bar", "board", "album"].indexOf(S.savedView) >= 0 && D.started) {
+          S.view = S.savedView;
+        }
         S.sawStart = D.started;
+        S.rules = null;
         startSync();
       } catch (e) {
         S.error = "Could not reach the room. Pull to try again.";
