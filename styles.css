@@ -204,7 +204,7 @@ body.land #app { max-width: none; padding: 0; }
 .land-photo {
   position: absolute;
   inset: 0;
-  background: #221C1B url("group.jpg") 50% 50% / cover no-repeat;
+  background: #221C1B url("group-phone.jpg") 50% 50% / cover no-repeat;
 }
 .land-scrim {
   position: absolute;
@@ -229,7 +229,7 @@ body.land #app { max-width: none; padding: 0; }
 .land-actions button { min-height: 54px; }
 
 @media (min-width: 760px) {
-  .land-photo { background-position: 50% 78%; }
+  .land-photo { background-image: url("group.jpg"); background-position: 50% 78%; }
   .land-scrim { height: 60%; }
   .land-body { padding: calc(env(safe-area-inset-top) + 56px) 40px 0; max-width: 560px; }
   .land-body h1 { font-size: 38px; }
