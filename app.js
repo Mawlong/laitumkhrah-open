@@ -1578,8 +1578,8 @@ const drawRules = DATA.drawRules;
 
   const MAP = { w: 720, h: 1180 };
   const NODES = [
-    { x: 200, y: 1010 }, { x: 390, y: 890 }, { x: 225, y: 720 },
-    { x: 430, y: 570 }, { x: 250, y: 400 }, { x: 415, y: 230 }
+    { x: 120, y: 990 }, { x: 600, y: 880 }, { x: 150, y: 720 },
+    { x: 590, y: 590 }, { x: 170, y: 420 }, { x: 560, y: 290 }
   ];
   const ZOOM = 0.62;
   const INTRO_Z = 0.4;
@@ -1662,7 +1662,7 @@ const drawRules = DATA.drawRules;
     const routeMinY = Math.min.apply(null, nodeYs);
     const routeMaxY = Math.max.apply(null, nodeYs);
     const fitW = W / (routeMaxX - routeMinX + 64);
-    const fitH = H / (routeMaxY - routeMinY + 56);
+    const fitH = H / (routeMaxY - routeMinY + 96);
     const fitZ = Math.max(0.42, Math.min(1.2, Math.min(fitW, fitH)));
     camTo.z = fitZ;
     camTo.x = (routeMinX + routeMaxX) / 2;
