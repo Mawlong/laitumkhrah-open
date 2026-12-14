@@ -1656,17 +1656,12 @@ const drawRules = DATA.drawRules;
     const routeMaxX = Math.max.apply(null, nodeXs);
     const routeMinY = Math.min.apply(null, nodeYs);
     const routeMaxY = Math.max.apply(null, nodeYs);
-    const fitZ = Math.max(0.42, Math.min(1.45, W / (routeMaxX - routeMinX + 96)));
+    const fitW = W / (routeMaxX - routeMinX + 64);
+    const fitH = H / (routeMaxY - routeMinY + 56);
+    const fitZ = Math.max(0.42, Math.min(1.2, Math.min(fitW, fitH)));
     camTo.z = fitZ;
-
-    const halfW = W / 2 / fitZ;
-    const halfH = H / 2 / fitZ;
-    const focusY = (nodeAt(currentHoleIndex()).y + nodeAt(currentHoleIndex() + 1).y) / 2;
-    const lowY = routeMinY + halfH - 34;
-    const highY = routeMaxY - halfH + 34;
-    camTo.y = lowY <= highY ? Math.min(highY, Math.max(lowY, focusY)) : (routeMinY + routeMaxY) / 2;
     camTo.x = (routeMinX + routeMaxX) / 2;
-    if (halfW * 2 < MAP.w) camTo.x = Math.min(MAP.w - halfW, Math.max(halfW, camTo.x));
+    camTo.y = (routeMinY + routeMaxY) / 2;
 
     cam.x += (camTo.x - cam.x) * 0.14;
     cam.y += (camTo.y - cam.y) * 0.14;
