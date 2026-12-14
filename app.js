@@ -613,6 +613,14 @@
       '</div>'
     ).join("");
 
+    if (S.panel === "end") {
+      return '<div class="screen">' +
+        '<div class="top"><h2>Board 🎄</h2></div>' +
+        viewEndPanel() +
+        nav("board") +
+        '</div>';
+    }
+
     const last = rows[rows.length - 1];
     const lastNote = rows.length > 1
       ? '<p class="note">Last place takes a shot 🥃 ' + esc(last.t.name) + ' is on it right now.</p>'
