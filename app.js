@@ -628,7 +628,7 @@
 
     const ranked = rankedTeams();
     const rows = ranked.map((entry, i) => {
-      const rank = i > 0 && ranked[i - 1].points === entry.points ? "" : i + 1;
+      const rank = i > 0 && ranked[i - 1].points === entry.points ? "=" : i + 1;
       const badges = [];
       if (state.shot === entry.team.id) badges.push('<span class="flag">&#9733; SHOT</span>');
       if (entry.team.mulliganHole != null) badges.push('<span class="mtag">MULLIGAN</span>');
