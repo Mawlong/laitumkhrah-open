@@ -1365,10 +1365,10 @@ const drawRules = DATA.drawRules;
 
   const MAP = { w: 720, h: 1180 };
   const NODES = [
-    { x: 190, y: 1000 }, { x: 420, y: 880 }, { x: 220, y: 700 },
-    { x: 470, y: 560 }, { x: 260, y: 380 }, { x: 480, y: 200 }
+    { x: 200, y: 1010 }, { x: 390, y: 890 }, { x: 225, y: 720 },
+    { x: 430, y: 570 }, { x: 250, y: 400 }, { x: 415, y: 230 }
   ];
-  const ZOOM = 0.85;
+  const ZOOM = 0.72;
   const cam = { x: NODES[0].x, y: NODES[0].y, z: ZOOM };
   const camTo = { x: NODES[0].x, y: NODES[0].y, z: ZOOM };
   const marker = { x: NODES[0].x, y: NODES[0].y };

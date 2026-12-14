@@ -54,7 +54,7 @@ body {
 
 .top {
   display: flex; align-items: center; justify-content: space-between;
-  gap: 12px; padding: 12px 16px 10px;
+  gap: 8px; padding: 12px 14px 10px;
   max-width: 620px; margin: 0 auto;
 }
 
@@ -71,7 +71,8 @@ body {
   background: #0A0F1C;
 }
 
-.brand-name { font-family: var(--head); font-size: 17px; letter-spacing: .01em; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand-text { min-width: 0; overflow: hidden; }
+.brand-name { font-family: var(--head); font-size: 16px; letter-spacing: .01em; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .brand-sub { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--dim-2); margin-top: 2px; }
 
 .top-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
@@ -107,7 +108,7 @@ body {
 .chip:active { transform: scale(.96); }
 .chip .dot { width: 8px; height: 8px; border-radius: 3px; flex: 0 0 auto; }
 .chip .name { font-size: 12px; color: var(--dim); max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chip b { font-family: var(--head); font-size: 20px; line-height: 1; font-weight: 600; }
+.chip b { font-family: var(--body); font-size: 19px; line-height: 1; font-weight: 700; }
 .chip.is-done { border-color: rgba(245, 196, 81, .55); background: rgba(245, 196, 81, .10); }
 .chip.is-done b { color: var(--gold); }
 .chip.pop b { animation: pop .5s cubic-bezier(.2, 1.4, .4, 1); }
@@ -146,14 +147,14 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
 
 .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 20px; }
 .stat { padding: 14px 12px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255, 255, 255, .03); }
-.stat b { display: block; font-family: var(--pixel); font-size: 17px; line-height: 1.1; }
+.stat b { display: block; font-family: var(--body); font-size: 26px; font-weight: 700; line-height: 1; letter-spacing: -.01em; }
 .stat span { display: block; margin-top: 6px; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim-2); }
 .stat.gold b { color: var(--gold); }
 
 .points { display: grid; gap: 10px; }
 .point-row { display: flex; align-items: center; gap: 14px; }
 .point-badge {
-  font-family: var(--pixel); font-size: 11px; color: #0A0F1C;
+  font-family: var(--body); font-size: 15px; font-weight: 700; color: #0A0F1C;
   background: var(--gold); border-radius: 12px; min-width: 54px; text-align: center; padding: 8px 6px;
 }
 .point-badge.mint { background: var(--mint); }
@@ -318,9 +319,9 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
   -webkit-backdrop-filter: blur(18px); border-top: 1px solid var(--line);
 }
 .tab {
-  flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 8px;
-  padding: 12px; border-radius: 14px; border: 1px solid transparent; background: transparent;
-  color: var(--dim); font-family: var(--body); font-size: 13px; cursor: pointer;
+  flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 12px 8px; border-radius: 14px; border: 1px solid transparent; background: transparent;
+  color: var(--dim); font-family: var(--body); font-size: 12px; cursor: pointer; white-space: nowrap;
   transition: background .2s ease, color .2s ease;
 }
 .tab.is-active { background: rgba(255, 255, 255, .06); color: var(--ink); border-color: var(--line); }
@@ -362,7 +363,7 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
 .board-row .bd-copy { flex: 1 1 auto; min-width: 0; }
 .board-row b { display: block; font-size: 15px; font-weight: 600; }
 .board-row span { font-size: 12px; color: var(--dim); }
-.board-row .bd-pts { font-family: var(--head); font-size: 24px; font-weight: 600; }
+.board-row .bd-pts { font-family: var(--body); font-size: 24px; font-weight: 700; }
 .board-row.is-lead { border-color: rgba(245, 196, 81, .4); }
 .board-row.is-lead .bd-pts { color: var(--gold); }
 .board-note { font-size: 12px; color: var(--dim-2); margin-top: 4px; }
@@ -468,7 +469,7 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
   border: 1px solid var(--line); background: rgba(255, 255, 255, .04); flex: 0 0 auto;
 }
 .tally-chip .dot { width: 8px; height: 8px; border-radius: 3px; }
-.tally-chip b { font-family: var(--pixel); font-size: 13px; }
+.tally-chip b { font-family: var(--body); font-size: 16px; font-weight: 700; }
 .tally-chip span:last-child { font-size: 12px; color: var(--dim); max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .roll-group { margin-bottom: 22px; }
