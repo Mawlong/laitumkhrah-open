@@ -809,7 +809,9 @@ body::before { opacity: .45; }
   backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), 0 26px 46px -26px #000;
 }
-.tab { flex-direction: column; gap: 4px; padding: 9px 6px; border-radius: 999px; font-size: 10px; letter-spacing: .02em; }
+.tab { flex-direction: column; gap: 4px; padding: 9px 6px; border-radius: 999px; font-size: 10px; letter-spacing: .02em; min-width: 0; }
+.tab > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body { overflow-x: hidden; }
 .tab-ico { display: grid; place-items: center; color: var(--dim-2); }
 .tab.is-active { background: rgba(244, 196, 82, .13); color: var(--ink); border-color: transparent; }
 .tab.is-active .tab-ico { color: var(--gold); }

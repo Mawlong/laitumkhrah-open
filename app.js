@@ -1370,13 +1370,11 @@ const drawRules = DATA.drawRules;
       '<div class="ch-label">' + esc(RULES.ruleLabel) + "</div>" +
       '<p class="rule-text">' + esc(ruleFor(i)) + "</p></div>" +
       '<div class="pub-actions">' +
-      (isNow
-        ? '<button class="btn primary big" type="button" data-label-sheet>Log a picture</button>'
-        : '<button class="btn primary" type="button" data-back>Back to the map</button>') +
+      (isNow ? '<button class="btn primary big" type="button" data-label-sheet>Log a picture</button>' : "") +
       (isNow && missing.length
         ? '<p class="board-note">' + missing.map((t) => esc(t.name)).join(" and ") + (missing.length === 1 ? " still needs" : " still need") + " a round photo.</p>"
         : "") +
-      '<button class="btn ghost" type="button" data-back>Back to the map</button></div>';
+      '<button class="btn ' + (isNow ? "ghost" : "primary") + '" type="button" data-back>Back to the map</button></div>';
   }
 
   /* ---------------- the label sheet ---------------- */
