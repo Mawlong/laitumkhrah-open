@@ -260,7 +260,7 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
 
 /* the pub screen fills the phone: the action sits just above the tab bar */
 #view-pub.is-active { display: flex; flex-direction: column; }
-#pubBody { display: flex; flex-direction: column; flex: 1 1 auto; min-height: calc(100vh - 134px); min-height: calc(100dvh - 134px); }
+#pubBody { display: flex; flex-direction: column; flex: 1 1 auto; min-height: calc(100vh - 140px); min-height: calc(100dvh - 140px); }
 #pubBody .pub-actions { margin-top: auto; padding-top: 18px; }
 
 /* ---------- tabs ---------- */
