@@ -1316,7 +1316,7 @@ const drawRules = DATA.drawRules;
         '<span class="swipe-btn" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" ' +
         'stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' +
         '<path d="M6 13l6-6 6 6"/><path d="M6 19l6-6 6 6"/></svg></span>' +
-        '<span class="swipe-text">Swipe up to tee off</span></button>');
+        '<span class="swipe-text">Swipe up to get started</span></button>');
     } else {
       html.push('<div class="hero-shot"><img src="hero.jpg?v=3" alt="A Christmas tree in the lobby">' +
         '<span class="hero-tag"><i class="tag-dot"></i>Laitumkhrah, Shillong</span></div>' +
