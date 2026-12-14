@@ -204,6 +204,8 @@
     travel: null,
     savedView: null,
     beatTarget: null,
+    seenBar: null,       // the bar this phone last knew the team to be on
+    beating: false,      // a beat is playing, so a poll must not start a second one
     nick: null,
     busy: false,
     error: "",
@@ -1208,6 +1210,7 @@
   /* one short beat after a bar closes, then it moves on by itself */
   async function showBeat(bar, line) {
     S.reveal = null;
+    S.beating = true;
     clearTimeout(S.beatTimer); clearTimeout(S.beatTimer2); clearTimeout(S.beatTimer3);
     try { await pull(true); } catch (e) {}
     const t = S.myTeam;
@@ -1239,10 +1242,14 @@
           S.travel = null;
           if (S.myTeam && !D.ended) S.view = "bar";
           paint();
+          S.beating = false;
+          S.seenBar = S.myTeam ? barIndexFor(D, S.myTeam.id) : null;
         }, 1250);
       } else {
         S.view = end ? "board" : "bar";
         paint();
+        S.beating = false;
+        S.seenBar = S.myTeam ? barIndexFor(D, S.myTeam.id) : null;
       }
       S.beatTarget = null;
     }, 2200);
@@ -1355,6 +1362,19 @@
         S.sig = sig;
         S.rows = rows;
         paint();
+        /* the phone that did not take the selfie still gets the moment:
+           the team just moved on, so play the same beat here */
+        if (S.myTeam && !D.ended && !S.beat && !S.beating && S.seenBar != null) {
+          const cur = barIndexFor(D, S.myTeam.id);
+          if (cur > S.seenBar) {
+            const closed = S.seenBar;
+            const wasShot = !!(BARS[closed] && BARS[closed].shot &&
+              D.shots.some((s) => s.team === S.myTeam.id && s.bar === closed));
+            showBeat(closed, wasShot ? "+" + SCORE.shot + " for the shot" : "+" + SCORE.bar + " on the board");
+            return;
+          }
+        }
+        if (S.myTeam) S.seenBar = barIndexFor(D, S.myTeam.id);
       } catch (e) { /* the next tick tries again */ }
     }, 3000);
   }
