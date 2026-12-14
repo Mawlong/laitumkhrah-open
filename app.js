@@ -2,7 +2,7 @@
   'use strict';
 
   /* =====================================================================
-     The Uncs Pub Crawl 2026 — one night, six bars, teams, points.
+     The Uncs Pub Crawl 2026 — one night, seven bars, teams, points.
      Backend: Supabase (rooms, teams, entries) plus the photos bucket.
      Rooms are an append-only event log: every action is one row, so two
      phones can never overwrite each other.
@@ -13,8 +13,9 @@
     key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZkbHR0ZnpjenZobWFuYm5sbHN0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMzQ2MDMsImV4cCI6MjExMjgxMDYwM30.NGLLYpEgalnV-ZmfQW-OkmpMWAMWOJlLNr-9Grr5nzo"
   };
 
-  /* ---- the six bars, in walking order. Shot bars serve everyone the same. ---- */
+  /* ---- the seven bars, in walking order. Shot bars serve everyone the same. ---- */
   const BARS = [
+    { name: "Ryan's Bar", drink: ["Bottled beer", "Rum and coke", "Whiskey", "Gin and tonic", "Lager"] },
     { name: "The Pitch", drink: ["Bottled beer", "Cider", "Gin and tonic", "Rum and coke", "Whiskey sour"] },
     { name: "Poinisuk", drink: ["Whiskey", "Vodka", "Rum", "Gin", "Tequila"] },
     { name: "Rooftop Bar", drink: ["Craft beer", "Pale ale", "Stout", "Lager", "Wheat beer", "IPA"] },
@@ -442,7 +443,7 @@
       '<div class="land-scrim"></div>' +
       '<div class="land-body">' +
       '<h1>The Uncs Pub Crawl 2026\u00a0🎄</h1>' +
-      '<p class="land-line">6 bars and an unforgettable night.</p>' +
+      '<p class="land-line">7 bars and an unforgettable night.</p>' +
       '<div class="land-actions">' +
       '<button class="primary" data-act="create">Create a room</button>' +
       '<button data-act="goJoin">Join a room</button>' +
@@ -590,7 +591,7 @@
 
     if (bar >= BARS.length) {
       return '<div class="screen">' + head +
-        '<div class="card"><p style="margin:0;font-weight:700">All six bars done 🎄</p>' +
+        '<div class="card"><p style="margin:0;font-weight:700">Every bar done 🎄</p>' +
         '<p class="small" style="margin-top:6px">See where the points landed.</p></div>' +
         nav("map") +
         '</div>';
@@ -667,14 +668,14 @@
       (centred ? '<div class="midwrap">' + body + '</div>' : body) + nav("map") + '</div>';
   }
 
-  /* the progress view: all six stops, what the room has closed, what is next */
+  /* the progress view: every stop, what the room has closed, what is next */
   function viewMap() {
     const t = S.myTeam;
     const mine = t ? barIndexFor(D, t.id) : BARS.length;
     const teams = D.teams;
     const total = teams.length;
     const roomDone = BARS.filter((b, i) => teams.some((x) => D.exits.some((e) => e.team === x.id && e.bar === i))).length;
-    const PTS = [[44, 62], [262, 118], [46, 200], [268, 262], [58, 340], [238, 404]];
+    const PTS = [[44, 44], [262, 104], [46, 164], [268, 224], [58, 284], [238, 344], [150, 404]];
     const route = PTS.map((p, i) => (i ? "L" : "M") + p[0] + " " + p[1]).join(" ");
     const rows = boardRows();
     const pills = rows.map((r) => {
@@ -701,7 +702,7 @@
         '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" class="core"/>' + label + '</g>';
     }).join("");
     const line = D.ended ? "The night is over."
-      : mine >= BARS.length ? "All six stops closed 🎄"
+      : mine >= BARS.length ? "Every stop closed 🎄"
       : S.travel ? "On to " + esc(BARS[S.travel.to].name)
       : "";
     const trav = S.travel
