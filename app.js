@@ -1263,6 +1263,25 @@ const drawRules = DATA.drawRules;
     renderHow();
   }
 
+  function startIntro() {
+    introStep = 0;
+    renderIntro();
+  }
+
+  /* the pill is a button, and the screen itself is the gesture: swipe up. */
+  function wireSwipe() {
+    const land = $("#howBody .land-splash");
+    if (!land) return;
+    let from = null;
+    land.addEventListener("pointerdown", (e) => { from = e.clientY; });
+    land.addEventListener("pointerup", (e) => {
+      const start = from;
+      from = null;
+      if (start != null && start - e.clientY > 48) startIntro();
+    });
+    land.addEventListener("pointercancel", () => { from = null; });
+  }
+
   function renderHow() {
     const body = $("#howBody");
     const typed = ($("#playerName") || {}).value || "";
@@ -1283,15 +1302,29 @@ const drawRules = DATA.drawRules;
       return;
     }
 
-    html.push('<div class="land">' +
-      '<div class="hero-shot"><img src="hero.jpg?v=3" alt="A Christmas tree in the lobby">' +
-      '<span class="hero-tag"><i class="tag-dot"></i>Laitumkhrah, Shillong</span></div>' +
-      '<h1 class="land-name">The Laitumkhrah Open</h1>' +
-      '<p class="land-line">' + esc(RULES.line) + "</p>");
+    const splash = howStage === "idle";
 
-    if (howStage === "idle") {
-      html.push('<button class="btn primary play" type="button" data-play>Play</button>');
-    } else if (howStage === "names") {
+    html.push('<div class="land' + (splash ? " land-splash" : "") + '">');
+
+    if (splash) {
+      /* the reference: headline, one line under it, art floating in the glow,
+         one pill at the bottom. Nothing else. */
+      html.push('<h1 class="land-name">Time for the<br>Laitumkhrah Open</h1>' +
+        '<p class="land-line">Six pubs. One drink. One photo each.</p>' +
+        '<div class="hero-shot"><img src="hero.jpg?v=3" alt="A Christmas tree in the lobby"></div>' +
+        '<button class="swipe-pill" type="button" data-play>' +
+        '<span class="swipe-btn" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" ' +
+        'stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M6 15l6-6 6 6"/><path d="M6 20l6-6 6 6"/></svg></span>' +
+        '<span class="swipe-text">Swipe up to tee off</span></button>');
+    } else {
+      html.push('<div class="hero-shot"><img src="hero.jpg?v=3" alt="A Christmas tree in the lobby">' +
+        '<span class="hero-tag"><i class="tag-dot"></i>Laitumkhrah, Shillong</span></div>' +
+        '<h1 class="land-name">The Laitumkhrah Open</h1>' +
+        '<p class="land-line">' + esc(RULES.line) + "</p>");
+    }
+
+    if (howStage === "names") {
       html.push('<div class="field"><input id="playerName" placeholder="Name" maxlength="24" autocomplete="off" enterkeyhint="done">' +
         '<button class="btn ghost small" type="button" data-add-player>Add</button></div>' +
         '<div class="player-list" id="playerList"></div>');
@@ -1310,20 +1343,14 @@ const drawRules = DATA.drawRules;
         '<button class="btn quiet" type="button" data-join-link>I have a code</button></div>');
     }
 
-    if (howStage !== "room" && howStage !== "join") {
-    html.push('<div class="chip-row">' +
-      '<span class="mini-chip"><i class="mc-ico">' + ICON.pin + "</i><b>" + PUBS.length + "</b>pubs</span>" +
-      '<span class="mini-chip"><i class="mc-ico">' + ICON.shot + "</i><b>" + challengeStops().length + "</b>shot pubs</span>" +
-      '<span class="mini-chip"><i class="mc-ico">' + ICON.photo + "</i><b>" + PHOTOS.length + "</b>photos</span>" +
-      "</div>");
-
-    }
 
     html.push("</div>");
     body.innerHTML = html.join("");
     renderPlayerList();
     document.body.classList.toggle("on-landing", !drawn);
     document.body.classList.toggle("stage-tight", howStage === "room" || howStage === "join");
+    document.body.classList.toggle("stage-names", !drawn && howStage === "names");
+    wireSwipe();
     if (typed && $("#playerName")) $("#playerName").value = typed;
   }
 
@@ -2007,7 +2034,7 @@ const drawRules = DATA.drawRules;
     const tab = hit("data-view");
     if (tab && tab.dataset.view) { setView(tab.dataset.view); return; }
 
-    if (hit("data-play")) { introStep = 0; renderIntro(); return; }
+    if (hit("data-play")) { startIntro(); return; }
 
     if (hit("data-add-player")) { addPlayer(); return; }
     if (hit("data-join-link")) { howStage = "join"; renderHow(); const f = $("#roomCode"); if (f) f.focus(); return; }
