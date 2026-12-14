@@ -417,7 +417,7 @@
       '<div class="land-photo" role="img" aria-label="The Uncs in the car, Santa hats on"></div>' +
       '<div class="land-scrim"></div>' +
       '<div class="land-body">' +
-      '<h1>The Uncs Pub Crawl 2026\u00a0🎄</h1>' +
+      '<h1>The Uncs Pub Crawl 2026 🎄</h1>' +
       '<p class="land-line">6 bars and an unforgettable night.</p>' +
       '<div class="land-actions">' +
       '<button class="primary" data-act="create">Create a room</button>' +
