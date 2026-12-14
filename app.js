@@ -1281,7 +1281,7 @@
     else if (S.view === "name") html = viewName();
     else if (!S.me || S.view === "land") html = viewLand();
     else if (!D.started) html = viewLobby();
-    else if (S.view === "map") html = viewMap();
+    else if (S.view === "map") html = S.beat ? viewBeat() : viewMap();
     else if (S.view === "board") html = viewBoard();
     else if (S.view === "album") html = viewAlbum();
     else if (S.myTeam) html = viewBar();
