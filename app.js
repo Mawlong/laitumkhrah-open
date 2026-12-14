@@ -682,7 +682,7 @@
     const teams = D.teams;
     const total = teams.length;
     const roomDone = BARS.filter((b, i) => teams.some((x) => D.exits.some((e) => e.team === x.id && e.bar === i))).length;
-    const PTS = [[62, 372], [42, 268], [58, 160], [150, 78], [262, 126], [292, 240], [246, 348], [62, 372]];
+    const PTS = [[64, 408], [44, 300], [60, 186], [152, 92], [262, 142], [294, 262], [250, 380], [64, 408]];
     const route = PTS.map((p, i) => (i ? "L" : "M") + p[0] + " " + p[1]).join(" ");
     const rows = boardRows();
     const pills = rows.map((r) => {
@@ -724,13 +724,13 @@
       '<div class="top"><h2>The route 🎄</h2></div>' +
       '<div class="scores">' + pills + '</div>' +
       '<div class="mapcard">' +
-      '<svg class="mapdraw" viewBox="0 0 340 440" preserveAspectRatio="xMidYMid meet" aria-label="The route">' +
+      '<svg class="mapdraw" viewBox="0 0 340 520" preserveAspectRatio="xMidYMid meet" aria-label="The route">' +
       '<defs><pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse">' +
       '<path d="M34 0H0V34" fill="none" stroke="#CFE3D6" stroke-opacity="0.06" stroke-width="1"/></pattern></defs>' +
-      '<rect width="340" height="440" fill="#08150F"/>' +
-      '<rect width="340" height="440" fill="url(#grid)"/>' +
-      '<polygon points="0,150 340,20 340,96 0,226" fill="#CFE3D6" fill-opacity="0.035"/>' +
-      '<polygon points="0,330 340,200 340,250 0,380" fill="#CFE3D6" fill-opacity="0.025"/>' +
+      '<rect width="340" height="520" fill="#08150F"/>' +
+      '<rect width="340" height="520" fill="url(#grid)"/>' +
+      '<polygon points="0,170 340,30 340,106 0,246" fill="#CFE3D6" fill-opacity="0.035"/>' +
+      '<polygon points="0,390 340,250 340,300 0,440" fill="#CFE3D6" fill-opacity="0.025"/>' +
       '<path d="' + route + '" fill="none" stroke="#9BD6AE" stroke-opacity="0.5" stroke-width="2" stroke-dasharray="1 7" stroke-linecap="round"/>' +
       pins + trav +
       '</svg>' +
