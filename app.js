@@ -1,72 +1,351 @@
-/* The Laitumkhrah Open — a one-night Christmas pub crawl scorecard, arcade edition.
-   No backend. Everything lives in this browser's localStorage. */
+/* The Laitumkhrah Open — a one-night Christmas pub crawl scorecard.
+   No backend. Everything, photos included, lives in this browser's localStorage. */
 (function () {
   'use strict';
 
+  /* The old tap-to-score controls stay in the code but off the screen. Flip
+     this to true to bring the buttons back. */
+  const TAP_SCORING = false;
+
   /* ==========================================================================
-     THE COURSE
-     The only place the route lives. Reorder, add or delete a line and the map,
-     the hole counter, the scoring rows and the scorecard all follow.
-     `challenge` points at a key in CHALLENGES below. The Pitch keeps 'bottlecap'.
+     THE PUBS
+     The only place the route lives. Six stops, in walking order. `challenge`
+     marks the two shot pubs. Edit, reorder or replace freely.
      ========================================================================== */
 
-  const COURSE = [
-    { name: "The Pitch",                tag: "Bottle caps",     challenge: "bottlecap", short: "The Pitch" },
-    { name: "Poinisuk",                 tag: "Klong Lounge Bar", challenge: "blindtaste", short: "Poinisuk" },
-    { name: "The Yeastern Civilization", tag: "Craft beer",      challenge: "vote", short: "Yeastern" },
-    { name: "Deja Vu",                  tag: "Invent a cocktail", challenge: "invent", short: "Deja Vu" },
-    { name: "Stairway 66",              tag: "Five seconds",     challenge: "song", short: "Stairway 66" },
-    { name: "Roma",                     tag: "Pockets out",      challenge: "capcount", short: "Roma" },
-    { name: "The Roof Top Lounge",      tag: "Guess the bill",   challenge: "guessbill", short: "Roof Top" },
-    { name: "Fusion Bar",               tag: "The toast",        challenge: "toast", short: "Fusion Bar" }
+  const PUBS = [
+    { name: "The Pitch", short: "The Pitch", drink: "Draught beer", order: "One draught beer each", challenge: "Bottle cap", rule: "Bottle cap from across the table. Closest to the glass takes it." },
+    { name: "Poinisuk", short: "Poinisuk", drink: "Whiskey", order: "One whiskey each" },
+    { name: "The Yeastern Civilization", short: "Yeastern", drink: "Craft beer", order: "One craft beer each" },
+    { name: "Deja Vu", short: "Deja Vu", drink: "A shot", order: "One shot each", challenge: "Shot stack", rule: "Stack the empty shot glasses. Tallest tower still standing takes it." },
+    { name: "Stairway 66", short: "Stairway 66", drink: "Rum and coke", order: "One rum and coke each" },
+    { name: "Roma", short: "Roma", drink: "Wine", order: "One glass of wine each" }
   ];
 
-  const CHALLENGES = {
-    bottlecap: {
-      label: "Bottle caps",
-      text: "Bottle cap into a glass from across the table. Closest wins.",
-      won: "the closest cap to the glass"
-    },
-    blindtaste: {
-      label: "Blind taste",
-      text: "Blind taste. Guess what you are drinking.",
-      won: "the most correct guesses"
-    },
-    vote: {
-      label: "Something new",
-      text: "Everyone orders something they have never had. The table votes the best pick.",
-      won: "the table's vote"
-    },
-    invent: {
-      label: "Invent and name",
-      text: "Each team invents a cocktail and names it. Best name takes the hole.",
-      won: "the best name"
-    },
-    song: {
-      label: "Five seconds each",
-      text: "Christmas song, five seconds each, no repeats. Last team standing.",
-      won: "the last team still singing"
-    },
-    capcount: {
-      label: "Pockets out",
-      text: "Everyone empties their pockets onto the table. The rarest thing wins the hole.",
-      won: "the rarest object on the table"
-    },
-    guessbill: {
-      label: "Guess the bill",
-      text: "Guess the price of the next round to the rupee. Closest wins.",
-      won: "the closest guess"
-    },
-    toast: {
-      label: "The toast",
-      text: "One toast per team. Best delivered takes the hole.",
-      won: "the best toast"
-    }
+  /* ==========================================================================
+     THE RULE POOL
+     One rule per pub, drawn fresh at the start of the night so a second run
+     differs. A rule is only ever revealed at the pub it was drawn for.
+     ========================================================================== */
+
+  const RULE_POOL = [
+    "Wrong hand: everyone drinks with the left hand only.",
+    "No first names. Nicknames only until the next pub.",
+    "No pointing. Use an elbow or a nod.",
+    "No swearing.",
+    "Everyone says Merry Christmas to the bar staff on the way in.",
+    "Glasses stay in the air between sips.",
+    "No phones on the table.",
+    "The shortest name in the team orders every round.",
+    "Glasses clink before every sip.",
+    "No elbows on the table.",
+    "Whisper until the next pub.",
+    "The last one through the door picks where everyone sits."
+  ];
+
+  /* ==========================================================================
+     THE PHOTO LIST
+     Ten items, one point each. The whole team has to be in the frame.
+     ========================================================================== */
+
+  const PHOTOS = [
+    "The whole team in a bathroom mirror",
+    "A stranger in a Santa hat, with the team",
+    "Someone mid-song, mouth open",
+    "A photo with the bar staff",
+    "A bar with no other customers in it",
+    "The whole team on a staircase",
+    "Everyone holding the same drink",
+    "The pub's name in the frame",
+    "The team in a doorway",
+    "A stranger's dog"
+  ];
+
+  /* ==========================================================================
+     THE RULES OF THE GAME
+     Every point is a photo. Change the game here.
+     ========================================================================== */
+
+  const RULES = {
+    points: { pub: 2, challenge: 3, photo: 1, shot: 2, broken: 1 },
+    hero: "The photo is the score.",
+    heroEm: "One picture a point.",
+    lede: "Six pubs through Laitumkhrah, one drink at each, one rule that only shows up when you walk in. The phone comes out to take a picture, and the picture is the point. Nobody taps a score.",
+    pointRows: [
+      { badge: "+2", label: "The round at each pub", note: "One photo of the team's drinks and that pub is done.", tone: "" },
+      { badge: "+3", label: "The shot challenge", note: "Two pubs run one. The winner's photo is the three.", tone: "mint" },
+      { badge: "+1", label: "Every photo on the list", note: "Ten items, whole team in frame.", tone: "violet" },
+      { badge: "+2", label: "Shot of the night", note: "One photo at the end.", tone: "" },
+      { badge: "±1", label: "A rule broken", note: "The other team photographs it: a point to them, one off you.", tone: "red" }
+    ],
+    steps: [
+      { title: "Add the players", note: "Names only. Everyone gets a card, nobody answers a quiz." },
+      { title: "Draw the teams", note: "Teams of two or three, drawn at random." },
+      { title: "Walk the map", note: "The map is the route. Tap the lit pub, order, take the photo." }
+    ],
+    mapHint: "Tap the lit pub to open it.",
+    challengeLabel: "Shot challenge",
+    ruleLabel: "The rule here",
+    capture: "Take the photo"
   };
 
+  const POINTS = RULES.points;
+
   /* ---------------------------------------------------------------------
-     Flavour tables
+     State
+     photos[] is the score. Each one: { id, kind, pub, team, by, item, at, src }
+     kinds: pub | challenge | list | shot | broke
      --------------------------------------------------------------------- */
+
+  const STORE_KEY = "laitumkhrah-open-v4";
+
+  function blank() {
+    return {
+      players: [], teams: [], teamSize: 2, drawn: false,
+      photos: [], rules: [], shot: null, hole: 0
+    };
+  }
+
+  let state = load();
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return blank();
+      return sanitise(Object.assign(blank(), JSON.parse(raw)));
+    } catch (err) {
+      return blank();
+    }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+      return true;
+    } catch (err) {
+      /* out of room: drop the oldest picture bytes, keep the record and the score */
+      for (let i = 0; i < state.photos.length; i++) {
+        if (state.photos[i].src) {
+          state.photos[i].src = null;
+          try {
+            localStorage.setItem(STORE_KEY, JSON.stringify(state));
+            toast("Storage is full. The oldest pictures are gone, the scores are not.");
+            return true;
+          } catch (err2) { /* keep trying */ }
+        }
+      }
+      toast("Storage is full. The scores are safe, the pictures may not be.");
+      return false;
+    }
+  }
+
+  /* Anything in here that does not belong to this night is dropped before it
+     can reach the scoreboard: dead teams, dead players, stops that are gone. */
+  function sanitise(st) {
+    st.players = (Array.isArray(st.players) ? st.players : []).filter((p) => p && p.id && p.persona);
+    st.teams = (Array.isArray(st.teams) ? st.teams : []).filter((t) => t && t.id && Array.isArray(t.members));
+    const live = {};
+    st.teams.forEach((t) => { live[t.id] = true; });
+
+    const kinds = { pub: 1, challenge: 1, list: 1, shot: 1, broke: 1 };
+    st.photos = (Array.isArray(st.photos) ? st.photos : []).filter((p) => {
+      if (!p || !p.id || !kinds[p.kind]) return false;
+      if (p.team && !live[p.team]) return false;
+      if (p.by && !live[p.by]) return false;
+      if (p.pub != null && (!Number.isInteger(p.pub) || p.pub < 0 || p.pub >= PUBS.length)) return false;
+      if (p.item != null && (!Number.isInteger(p.item) || p.item < 0 || p.item >= PHOTOS.length)) return false;
+      return true;
+    });
+
+    st.rules = (Array.isArray(st.rules) ? st.rules : [])
+      .map((n) => Number(n))
+      .filter((n) => Number.isInteger(n) && n >= 0 && n < RULE_POOL.length)
+      .slice(0, PUBS.length);
+    if (st.rules.length !== PUBS.length) st.rules = drawRules();
+
+    if (st.shot && !live[st.shot]) st.shot = null;
+    if (!Number.isInteger(st.hole) || st.hole < 0) st.hole = 0;
+    if (st.hole > PUBS.length) st.hole = PUBS.length;
+    st.teamSize = st.teamSize === 3 ? 3 : 2;
+    st.drawn = !!st.drawn && st.teams.length > 1;
+    return st;
+  }
+
+  function drawRules() {
+    const pool = shuffle(RULE_POOL.map((text, i) => i));
+    return pool.slice(0, PUBS.length);
+  }
+
+  /* ---------------------------------------------------------------------
+     The score is a count of pictures
+     --------------------------------------------------------------------- */
+
+  function photosFor(match) {
+    return state.photos.filter((p) => Object.keys(match).every((k) => p[k] === match[k]));
+  }
+
+  function photoOf(kind, opts) {
+    return photosFor(Object.assign({ kind: kind }, opts || {}))[0] || null;
+  }
+
+  function teamPoints(teamId) {
+    let pts = 0;
+    state.photos.forEach((p) => {
+      if (p.kind === "pub" && p.team === teamId) pts += POINTS.pub;
+      if (p.kind === "challenge" && p.team === teamId) pts += POINTS.challenge;
+      if (p.kind === "list" && p.team === teamId) pts += POINTS.photo;
+      if (p.kind === "shot" && p.team === teamId) pts += POINTS.shot;
+      if (p.kind === "broke") {
+        if (p.team === teamId) pts -= POINTS.broken;
+        if (p.by === teamId) pts += POINTS.broken;
+      }
+    });
+    return Math.max(0, pts);
+  }
+
+  function pubsDone(teamId) {
+    return photosFor({ kind: "pub", team: teamId }).length;
+  }
+
+  function photosShot(teamId) {
+    return photosFor({ kind: "list", team: teamId }).length;
+  }
+
+  function challengesWon(teamId) {
+    return photosFor({ kind: "challenge", team: teamId }).length;
+  }
+
+  function rankedTeams() {
+    return state.teams
+      .map((t) => ({ team: t, points: teamPoints(t.id), pubs: pubsDone(t.id), photos: photosShot(t.id), wins: challengesWon(t.id) }))
+      .sort((a, b) => (b.points - a.points) || (b.pubs - a.pubs) || a.team.name.localeCompare(b.team.name));
+  }
+
+  function teamOf(playerId) {
+    return state.teams.filter((t) => t.members.indexOf(playerId) > -1)[0] || null;
+  }
+
+  function playerById(id) {
+    return state.players.filter((p) => p.id === id)[0] || null;
+  }
+
+  function teamNames(team) {
+    return team.members.map((id) => {
+      const p = playerById(id);
+      return p ? p.name : "";
+    }).filter(Boolean).join(", ");
+  }
+
+  function pubDone(i) {
+    if (!state.teams.length) return false;
+    return state.teams.every((t) => !!photoOf("pub", { pub: i, team: t.id }));
+  }
+
+  function currentHoleIndex() {
+    return Math.min(state.hole, PUBS.length - 1);
+  }
+
+  function isComplete() {
+    return state.hole >= PUBS.length;
+  }
+
+  function isDrawn() {
+    return !!state.drawn && state.teams.length > 1;
+  }
+
+  function ruleFor(i) {
+    const idx = state.rules[i];
+    return RULE_POOL[idx] || "";
+  }
+
+  /* ---------------------------------------------------------------------
+     Photos in and out
+     --------------------------------------------------------------------- */
+
+  function recordPhoto(kind, opts) {
+    const match = Object.assign({ kind: kind }, opts || {});
+    const existing = photoOf(kind, opts);
+    if (existing) {
+      state.photos = state.photos.filter((p) => p !== existing);
+    }
+    const record = Object.assign({ id: uid(), at: Date.now(), src: null }, match);
+    state.photos.push(record);
+    save();
+    return record;
+  }
+
+  function attachSrc(record, src) {
+    if (!record) return;
+    record.src = src;
+    save();
+  }
+
+  /* ---------------------------------------------------------------------
+     Teams
+     --------------------------------------------------------------------- */
+
+  function buildTeams() {
+    const size = state.teamSize;
+    const pool = shuffle(state.players.slice());
+    if (pool.length < 4) {
+      toast("Four players at least. Get the others on the list first.");
+      return false;
+    }
+    const count = Math.max(2, Math.floor(pool.length / size));
+    const names = shuffle(TEAM_NAMES.slice()).slice(0, count);
+    const teams = names.map((name) => ({ id: uid(), name: name, members: [] }));
+    pool.forEach((player, i) => { teams[i % count].members.push(player.id); });
+
+    state.teams = teams;
+    state.photos = [];
+    state.shot = null;
+    state.hole = 0;
+    state.rules = drawRules();
+    state.drawn = true;
+    save();
+    return true;
+  }
+
+  /* Old tap controls, kept for the day the phone goes back in the pocket. */
+  function toggleDone(teamId, hole) {
+    if (!TAP_SCORING) return false;
+    const i = Number(hole);
+    if (!Number.isInteger(i) || i < 0 || i >= PUBS.length) return false;
+    const existing = photoOf("pub", { pub: i, team: teamId });
+    if (existing) state.photos = state.photos.filter((p) => p !== existing);
+    else state.photos.push({ id: uid(), at: Date.now(), kind: "pub", pub: i, team: teamId, src: null });
+    save();
+    return !existing;
+  }
+
+  function setWinner(hole, teamId) {
+    if (!TAP_SCORING) return;
+    const i = Number(hole);
+    if (!Number.isInteger(i) || i < 0 || i >= PUBS.length) return;
+    const existing = photoOf("challenge", { pub: i, team: teamId });
+    if (existing) state.photos = state.photos.filter((p) => p !== existing);
+    else state.photos.push({ id: uid(), at: Date.now(), kind: "challenge", pub: i, team: teamId, src: null });
+    save();
+  }
+
+  function togglePhoto(teamId, index) {
+    if (!TAP_SCORING) return;
+    const n = Number(index);
+    const existing = photoOf("list", { item: n, team: teamId });
+    if (existing) state.photos = state.photos.filter((p) => p !== existing);
+    else state.photos.push({ id: uid(), at: Date.now(), kind: "list", item: n, team: teamId, src: null });
+    save();
+  }
+
+  function breakRule(teamId, byTeamId) {
+    if (!TAP_SCORING) return;
+    const existing = photoOf("broke", { team: teamId });
+    if (existing) state.photos = state.photos.filter((p) => p !== existing);
+    else state.photos.push({ id: uid(), at: Date.now(), kind: "broke", team: teamId, by: byTeamId || null, src: null });
+    save();
+  }
+
+  /* ---- flavour tables ---- */
 
   const NICKNAMES = [
     "Pin High", "Two Putt", "The Duffer", "Sandy", "Scratch", "Divot", "Gimme",
@@ -118,70 +397,7 @@
      State
      --------------------------------------------------------------------- */
 
-  const STORE_KEY = "laitumkhrah-open-v1";
-
-  function blank() {
-    return { players: [], teams: [], scores: {}, hole: 0, shot: null, teamSize: 2, drawn: false };
-  }
-
-  let state = load();
-
-  function load() {
-    try {
-      const raw = localStorage.getItem(STORE_KEY);
-      if (!raw) return blank();
-      const parsed = JSON.parse(raw);
-      const base = blank();
-      const merged = Object.assign(base, parsed, {
-        players: Array.isArray(parsed.players) ? parsed.players : [],
-        teams: Array.isArray(parsed.teams) ? parsed.teams : [],
-        scores: parsed.scores && typeof parsed.scores === "object" ? parsed.scores : {}
-      });
-      sanitiseScores(merged);
-      return merged;
-    } catch (err) {
-      return blank();
-    }
-  }
-
-  function save() {
-    try {
-      localStorage.setItem(STORE_KEY, JSON.stringify(state));
-    } catch (err) {
-      /* private mode: the night goes on in memory */
-    }
-  }
-
-  /* Scores are keyed by hole and by team. Anything else in there is leftovers
-     from an older night or an older draw, and it must never reach the card. */
-  function sanitiseScores(target) {
-    const st = target || state;
-    const live = {};
-    (st.teams || []).forEach((t) => { live[t.id] = true; });
-    const clean = {};
-    Object.keys(st.scores || {}).forEach((key) => {
-      const hole = Number(key);
-      if (!Number.isInteger(hole) || hole < 0 || hole >= COURSE.length) return;
-      const row = st.scores[key] || {};
-      const next = {};
-      Object.keys(row).forEach((teamId) => {
-        if (!live[teamId]) return;
-        const value = Number(row[teamId]);
-        if (value !== 0 && value !== 1 && value !== 3 && value !== 4) return;
-        next[teamId] = value;
-      });
-      if (Object.keys(next).length) clean[hole] = next;
-    });
-    st.scores = clean;
-    if (!Number.isInteger(st.hole) || st.hole < 0) st.hole = 0;
-    if (st.hole > COURSE.length) st.hole = COURSE.length;
-    if (st.shot && !live[st.shot]) st.shot = null;
-    return st.scores;
-  }
-
-  /* ---------------------------------------------------------------------
-     Helpers
-     --------------------------------------------------------------------- */
+  /* ---- helpers ---- */
 
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.prototype.slice.call((root || document).querySelectorAll(sel));
@@ -284,6 +500,8 @@
      People
      --------------------------------------------------------------------- */
 
+  /* ---- people ---- */
+
   function statsFor(name, answers) {
     const band = BEER_BANDS[answers.beers] || BEER_BANDS[3];
     const whisky = WHISKEY_BANDS[answers.whiskey] || WHISKEY_BANDS.any;
@@ -317,470 +535,7 @@
     };
   }
 
-  function playerById(id) {
-    return state.players.filter((p) => p.id === id)[0] || null;
-  }
-
-  function teamById(id) {
-    return state.teams.filter((t) => t.id === id)[0] || null;
-  }
-
-  function teamMembers(team) {
-    return team.members.map(playerById).filter(Boolean);
-  }
-
-  function memberNames(team) {
-    return teamMembers(team).map((p) => (p.persona ? p.persona.nick : p.name)).join(", ");
-  }
-
-  function teamTotals() {
-    const totals = {};
-    state.teams.forEach((t) => { totals[t.id] = 0; });
-    Object.keys(state.scores).forEach((holeKey) => {
-      const row = state.scores[holeKey] || {};
-      Object.keys(row).forEach((teamId) => {
-        const value = Number(row[teamId]);
-        if (totals[teamId] !== undefined && (value === 0 || value === 1 || value === 3 || value === 4)) {
-          totals[teamId] += value;
-        }
-      });
-    });
-    return totals;
-  }
-
-  function holesWon(teamId) {
-    let count = 0;
-    Object.keys(state.scores).forEach((holeKey) => {
-      const row = state.scores[holeKey] || {};
-      const winners = Object.keys(row).filter((k) => row[k] === 4);
-      if (row[teamId] === 4 && winners.length === 1) count++;
-    });
-    return count;
-  }
-
-  function rankedTeams() {
-    const totals = teamTotals();
-    return state.teams
-      .map((t) => ({ team: t, points: totals[t.id] || 0, wins: holesWon(t.id) }))
-      .sort((a, b) => (b.points - a.points) || (b.wins - a.wins) || a.team.name.localeCompare(b.team.name));
-  }
-
-  function currentHoleIndex() {
-    return Math.min(Math.max(state.hole, 0), COURSE.length - 1);
-  }
-
-  function isComplete() {
-    return state.hole >= COURSE.length;
-  }
-
-  /* ---------------------------------------------------------------------
-     Navigation
-     --------------------------------------------------------------------- */
-
-  function setView(name) {
-    $$(".view").forEach((v) => v.classList.toggle("is-active", v.id === "view-" + name));
-    $$(".tab").forEach((t) => t.classList.toggle("is-active", t.dataset.view === name));
-    if (name === "map") drawMap();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-
-  document.addEventListener("click", (event) => {
-    const nav = event.target.closest("[data-view]");
-    if (nav && nav.dataset.view) {
-      event.preventDefault();
-      setView(nav.dataset.view);
-    }
-  });
-
-  /* ---------------------------------------------------------------------
-     Render all
-     --------------------------------------------------------------------- */
-
-  let lastTotals = {};
-
-  function renderAll() {
-    sanitiseScores();
-    const chip = $("#holeChip");
-    if (chip) {
-      chip.textContent = isComplete()
-        ? "FULL TIME"
-        : "HOLE " + (currentHoleIndex() + 1) + "/" + COURSE.length;
-    }
-    const sub = $("#brandSub");
-    if (sub) sub.textContent = COURSE.length + " holes · " + (state.players.length || "no") + " players";
-
-    renderPlay();
-    renderCard();
-    renderPlayers();
-    if ($("#view-map").classList.contains("is-active")) drawMap();
-    if (window.refreshPhotoFrame) window.refreshPhotoFrame();
-    save();
-  }
-
-  function countUp(el, from, to) {
-    const start = performance.now();
-    const duration = 460;
-    function step(now) {
-      const t = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - t, 2);
-      el.textContent = Math.round(from + (to - from) * eased);
-      if (t < 1) requestAnimationFrame(step);
-    }
-    requestAnimationFrame(step);
-  }
-
-  function animateScores() {
-    const totals = teamTotals();
-    state.teams.forEach((team) => {
-      const el = document.querySelector('[data-total="' + team.id + '"]');
-      if (!el) return;
-      const to = totals[team.id] || 0;
-      const from = lastTotals[team.id];
-      if (from === undefined || from === to) {
-        el.textContent = to;
-      } else {
-        countUp(el, from, to);
-        const coin = document.querySelector('[data-coin="' + team.id + '"]');
-        if (coin) {
-          coin.classList.remove("pop");
-          void coin.offsetWidth;
-          coin.classList.add("pop");
-        }
-      }
-    });
-    lastTotals = totals;
-  }
-
-  /* ---------------------------------------------------------------------
-     Play view
-     --------------------------------------------------------------------- */
-
-  /* static map scene used as the title treatment before anyone has joined */
-  function drawHero() {
-    const canvas = $("#heroCanvas");
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    ctx.setTransform(2, 0, 0, 2, 0, 0);
-    ctx.imageSmoothingEnabled = false;
-    const points = [0, 1, 2].map((i) => ({
-      x: 112 + i * 188,
-      y: 150,
-      i: i,
-      row: 0,
-      col: i,
-      stop: COURSE[i] || { name: "", tag: "", challenge: "bottlecap" }
-    }));
-    renderMapScene(ctx, { W: 600, H: 246, points: points, rows: 1, cols: 3 }, 1, null, null, { labels: false });
-  }
-
-  function renderPlay() {
-    const root = $("#view-play");
-
-    if (!state.players.length) {
-      root.innerHTML =
-        '<div class="hero">' +
-          '<canvas id="heroCanvas" class="hero-canvas" width="1200" height="492"></canvas>' +
-          '<div class="hero-copy">' +
-            '<p class="eyebrow">Christmas pub crawl</p>' +
-            '<h2 class="hero-title">The Laitumkhrah Open</h2>' +
-            '<p class="hero-sub">Eight holes through Laitumkhrah, Shillong. Half four to eleven.</p>' +
-            '<button class="btn" type="button" data-action="add-player">Roll the first player</button>' +
-            '<p class="hero-hint">Six quick questions each: class, nickname, sheet.</p>' +
-          "</div>" +
-        "</div>";
-      drawHero();
-      return;
-    }
-
-    if (!state.teams.length) {
-      root.innerHTML =
-        '<div class="empty">' +
-          "<h3>" + state.players.length + " on the card</h3>" +
-          "<p>Time to open the crate and pull the teams. You can redraw before the first hole, not after.</p>" +
-          '<button class="btn" type="button" data-action="open-draw">Open the crate</button>' +
-        "</div>" +
-        shotPanelHTML();
-      return;
-    }
-
-    if (isComplete()) {
-      root.innerHTML =
-        '<div class="panel panel-hero">' +
-          '<div class="hole-top"><span class="hole-num">FULL TIME</span><span class="hole-tag">' + COURSE.length + " HOLES</span></div>" +
-          '<h2 class="hole-name">The clubhouse</h2>' +
-          '<p class="hole-challenge">That is the round. Winner takes the bragging rights until next December.</p>' +
-          '<div class="hole-actions">' +
-            '<button class="btn" type="button" data-view="card">See the card</button>' +
-            '<button class="btn btn-ghost" type="button" data-action="back-hole">Back a hole</button>' +
-          "</div>" +
-        "</div>" +
-        '<div style="margin-top:16px">' + scoreboardHTML(true) + "</div>";
-      animateScores();
-      return;
-    }
-
-    const index = currentHoleIndex();
-    const stop = COURSE[index];
-    const challenge = CHALLENGES[stop.challenge] || CHALLENGES.bottlecap;
-    const scored = state.teams.filter((t) => (state.scores[index] || {})[t.id] !== undefined).length;
-
-    root.innerHTML =
-      '<div class="play-grid">' +
-        "<div>" +
-          '<div class="panel panel-hero">' +
-            '<div class="hole-top">' +
-              '<span class="hole-num">HOLE ' + (index + 1) + "</span>" +
-              '<span class="hole-tag">' + esc(stop.tag || "") + "</span>" +
-            "</div>" +
-            '<h2 class="hole-name">' + esc(stop.name) + "</h2>" +
-            '<p class="hole-challenge">' + esc(challenge.text) + "</p>" +
-            '<p class="hole-won">WON BY <b>' + esc(challenge.won) + "</b></p>" +
-            '<div class="hole-actions">' +
-              (index < COURSE.length - 1
-                ? '<button class="btn" type="button" data-action="next-hole">Next stop &#9654;</button>'
-                : '<button class="btn btn-red" type="button" data-action="finish">Finish the round</button>') +
-              (index > 0 ? '<button class="btn btn-ghost" type="button" data-action="back-hole">Back a hole</button>' : "") +
-            "</div>" +
-          "</div>" +
-          shotPanelHTML() +
-        "</div>" +
-        '<div class="play-aside">' +
-          scoreboardHTML(false) +
-          '<p class="hint" style="margin-top:10px">' + scored + " of " + state.teams.length + " teams in. One tap per team per hole.</p>" +
-        "</div>" +
-      "</div>";
-
-    animateScores();
-  }
-
-  function scoreboardHTML(compact) {
-    const index = currentHoleIndex();
-    const totals = teamTotals();
-    const rows = state.teams.map((team) => {
-      const row = state.scores[index] || {};
-      const value = row[team.id];
-      const has = value !== undefined;
-      const replaying = team.mulliganHole === index;
-      const mulliganLabel = team.mulliganHole == null ? "Mulligan" : (replaying ? "Replay" : "Burnt");
-
-      const chip = (points, label, cls) => {
-        const on = has && value === points ? " is-on" : "";
-        return compact
-          ? '<span class="chip is-static ' + (cls || "") + on + '">' + points + "<small>" + label + "</small></span>"
-          : '<button class="chip ' + (cls || "") + on + '" type="button" ' +
-              'data-action="score" data-team="' + team.id + '" data-points="' + points + '" ' +
-              'aria-pressed="' + on + '">' + points + "<small>" + label + "</small></button>";
-      };
-
-      return '<div class="team-row">' +
-        '<div class="team-id">' +
-          '<div class="team-name">' + esc(team.name) + "</div>" +
-          '<div class="team-meta">' + esc(memberNames(team)) + "</div>" +
-        "</div>" +
-        '<div class="team-score">' +
-          '<span class="coin" data-coin="' + team.id + '"></span>' +
-          '<span class="val" data-total="' + team.id + '">' + (totals[team.id] || 0) + "</span>" +
-        "</div>" +
-        '<div class="chips">' + chip(4, "WON", "win") + chip(3, "2ND") + chip(1, "IN") + chip(0, "OUT") + "</div>" +
-        (compact
-          ? ""
-          : '<button class="mull' + (replaying ? " is-burnt" : "") + '" type="button" data-action="mulligan" data-team="' + team.id + '"' +
-              (team.mulliganHole != null ? " disabled" : "") + ">" + mulliganLabel + "</button>") +
-      "</div>";
-    }).join("");
-
-    return '<div class="panel">' +
-      '<div class="board-head">' +
-        "<h3>" + (compact ? "Final board" : "Hole " + (index + 1) + " scoring") + "</h3>" +
-      "</div>" + rows + "</div>";
-  }
-
-  function shotPanelHTML() {
-    if (!state.teams.length) return "";
-    const awarded = state.shot ? teamById(state.shot) : null;
-    if (awarded) {
-      return '<div class="shot-panel">' +
-        '<span class="eyebrow">Shot of the night</span>' +
-        '<div class="shot-awarded"><span class="shot-flag">&#9733; ' + esc(awarded.name) + "</span>" +
-        '<button class="btn-quiet" type="button" data-action="clear-shot">Take it back</button></div>' +
-      "</div>";
-    }
-    return '<div class="shot-panel">' +
-      '<span class="eyebrow">Shot of the night</span>' +
-      '<div class="shot-title">Someone earned it. Hand it over.</div>' +
-      '<div class="shot-list">' +
-        state.teams.map((t) => '<button class="shot-choice" type="button" data-action="award-shot" data-team="' + t.id + '">' + esc(t.name) + "</button>").join("") +
-      "</div>" +
-    "</div>";
-  }
-
-  /* ---------------------------------------------------------------------
-     Card view
-     --------------------------------------------------------------------- */
-
-  function renderCard() {
-    const root = $("#view-card");
-    if (!state.teams.length) {
-      root.innerHTML =
-        '<div class="empty">' +
-          "<h3>The card is empty</h3>" +
-          "<p>Pull the teams and the board fills itself in.</p>" +
-          '<button class="btn" type="button" data-action="open-draw">Open the crate</button>' +
-        "</div>";
-      return;
-    }
-
-    const before = new Map();
-    const live = $("#scoreboard-rows");
-    if (live && root.classList.contains("is-active")) {
-      $$(".sb-row", live).forEach((row) => before.set(row.dataset.key, row.getBoundingClientRect().top));
-    }
-
-    const ranked = rankedTeams();
-    const rows = ranked.map((entry, i) => {
-      const rank = i > 0 && ranked[i - 1].points === entry.points ? "=" : i + 1;
-      const badges = [];
-      if (state.shot === entry.team.id) badges.push('<span class="flag">&#9733; SHOT</span>');
-      badges.push(entry.team.mulliganHole == null
-        ? '<span class="mtag">MULLIGAN IN HAND</span>'
-        : '<span class="mtag is-burnt">MULLIGAN BURNT</span>');
-      return '<div class="sb-row" data-key="' + entry.team.id + '">' +
-        '<div class="sb-rank">' + (rank || "-") + "</div>" +
-        "<div>" +
-          '<div class="sb-name">' + esc(entry.team.name) + " " + badges.join(" ") + "</div>" +
-          '<div class="sb-meta">' + esc(memberNames(entry.team)) +
-            (entry.wins ? " · " + entry.wins + " HOLE" + (entry.wins === 1 ? "" : "S") : "") + "</div>" +
-        "</div>" +
-        '<div class="sb-points">' + entry.points + "</div>" +
-      "</div>";
-    }).join("");
-
-    const head = "<tr><th class=\"name\">TEAM</th>" +
-      COURSE.map((stop, i) => '<th class="' + (i === state.hole ? "cur" : "") + '" title="' + esc(stop.name) + '">H' + (i + 1) + "</th>").join("") +
-      "<th>TOTAL</th></tr>";
-
-    const body = ranked.map((entry) => {
-      const cells = COURSE.map((stop, i) => {
-        const row = state.scores[i] || {};
-        const v = row[entry.team.id];
-        const cls = [i === state.hole ? "cur" : "", v === undefined || v === 0 ? "zero" : ""].join(" ");
-        return '<td class="' + cls + '">' + (v === undefined ? "-" : v) + "</td>";
-      }).join("");
-      return '<tr><td class="name">' + esc(entry.team.name) + "</td>" + cells + '<td class="total">' + entry.points + "</td></tr>";
-    }).join("");
-
-    root.innerHTML =
-      '<div class="scoreboard">' +
-        '<div class="board-head"><h3>The board</h3><span class="eyebrow" style="margin:0">' +
-          (isComplete() ? "FINAL" : "HOLE " + (currentHoleIndex() + 1) + "/" + COURSE.length) + "</span></div>" +
-        '<div id="scoreboard-rows">' + rows + "</div>" +
-      "</div>" +
-      '<div class="panel" style="margin-top:16px">' +
-        '<div class="board-head"><h3>Hole by hole</h3><span class="eyebrow" style="margin:0">4 · 3 · 1 · 0</span></div>' +
-        '<div class="card-scroll"><table class="pix-table"><thead>' + head + "</thead><tbody>" + body + "</tbody></table></div>" +
-        '<div class="hole-notes">' + COURSE.map((stop, i) => "<span><b>H" + (i + 1) + "</b> " + esc(stop.name) + "</span>").join("") + "</div>" +
-      "</div>";
-
-    const after = $("#scoreboard-rows");
-    if (after && before.size) {
-      $$(".sb-row", after).forEach((row) => {
-        const was = before.get(row.dataset.key);
-        if (was === undefined) return;
-        const dy = was - row.getBoundingClientRect().top;
-        if (!dy) return;
-        row.style.transition = "none";
-        row.style.transform = "translateY(" + dy + "px)";
-        requestAnimationFrame(() => {
-          row.style.transition = "transform .35s steps(4)";
-          row.style.transform = "";
-        });
-      });
-    }
-  }
-
-  /* ---------------------------------------------------------------------
-     Actions
-     --------------------------------------------------------------------- */
-
-  document.addEventListener("click", (event) => {
-    const el = event.target.closest("[data-action]");
-    if (!el) return;
-    const action = el.dataset.action;
-
-    if (action === "add-player") { openQuiz(); return; }
-    if (action === "open-draw") { openDraw(); return; }
-
-    if (action === "score") {
-      const index = currentHoleIndex();
-      /* a tap on a stale render must never land on a different hole */
-      if (index !== state.hole) return;
-      const team = teamById(el.dataset.team);
-      if (!team || !state.teams.some((t) => t.id === team.id)) return;
-      const points = Number(el.dataset.points);
-      if ([0, 1, 3, 4].indexOf(points) === -1) return;
-      state.scores[index] = state.scores[index] || {};
-      const previous = state.scores[index][team.id];
-      if (team.mulliganHole === index && previous !== undefined) {
-        state.scores[index][team.id] = Math.max(previous, points);
-      } else {
-        state.scores[index][team.id] = points;
-      }
-      renderAll();
-      return;
-    }
-
-    if (action === "mulligan") {
-      const team = teamById(el.dataset.team);
-      if (!team || team.mulliganHole != null) return;
-      team.mulliganHole = currentHoleIndex();
-      save();
-      renderAll();
-      toast(team.name + " burns the mulligan. Re-pick the hole, the better score stands.");
-      return;
-    }
-
-    if (action === "award-shot") {
-      state.shot = el.dataset.team;
-      renderAll();
-      const team = teamById(state.shot);
-      toast(team ? "Shot of the night: " + team.name : "Awarded");
-      return;
-    }
-
-    if (action === "clear-shot") { state.shot = null; renderAll(); return; }
-
-    if (action === "next-hole" || action === "finish") {
-      state.hole = Math.min(state.hole + 1, COURSE.length);
-      renderAll();
-      if (state.hole >= COURSE.length) toast("That is the round. Get the cards out.");
-      return;
-    }
-
-    if (action === "back-hole") { state.hole = Math.max(state.hole - 1, 0); renderAll(); return; }
-
-    if (action === "reset") {
-      confirmDialog("Start the night again?", "This clears the players, the teams and every score on this phone.", "Clear it all")
-        .then((ok) => {
-          if (!ok) return;
-          state = blank();
-          lastTotals = {};
-          save();
-          renderAll();
-          setView("play");
-        });
-      return;
-    }
-
-    if (action === "redraw") {
-      confirmDialog("Open the crate again?", "New teams, and every score already on the card is wiped.", "Redraw")
-        .then((ok) => { if (ok) openDraw(); });
-      return;
-    }
-  });
-
-  /* ---------------------------------------------------------------------
-     Pixel art helpers
-     --------------------------------------------------------------------- */
+  /* ---- pixel sprite ---- */
 
   const SPRITE = [
     "....hhhh....",
@@ -864,745 +619,6 @@
 
   /* ---------------------------------------------------------------------
      Isometric map
-     --------------------------------------------------------------------- */
-
-  const MAP_W = 600;
-  const BUILDING_TONES = ["#B03A4B", "#2F7A5C", "#5A4E9E", "#9C4A30", "#3E6FA0", "#7C3A6E"];
-
-  function mapLayout() {
-    const n = COURSE.length;
-    const cols = 3;
-    const rows = Math.max(1, Math.ceil(n / cols));
-    const colX = [104, 300, 496];
-    const rowGap = 244;
-    const top = 132;
-    const H = top + (rows - 1) * rowGap + 168;
-    const points = COURSE.map((stop, i) => {
-      const row = Math.floor(i / cols);
-      const inRow = i % cols;
-      const col = row % 2 === 0 ? inRow : cols - 1 - inRow;
-      return { x: colX[col], y: top + row * rowGap, stop: stop, i: i, row: row, col: col };
-    });
-    return { W: MAP_W, H: H, points: points, rows: rows, cols: cols };
-  }
-
-  function poly(ctx, pts, fill, stroke, lineWidth) {
-    ctx.beginPath();
-    ctx.moveTo(pts[0][0], pts[0][1]);
-    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-    ctx.closePath();
-    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth || 2; ctx.stroke(); }
-  }
-
-  function drawBuilding(ctx, point, opts) {
-    const x = point.x;
-    const y = point.y;
-    const bw = 46, bh = 23, wh = 48, rh = 28;
-    const ink = "#05070F";
-    const lit = opts.lit;
-    const hidden = opts.hidden;
-    const tone = hidden ? "#1B3060" : BUILDING_TONES[point.i % BUILDING_TONES.length];
-
-    const L = [x - bw, y];
-    const B = [x, y + bh];
-    const R = [x + bw, y];
-    const apex = [x, y - wh - bh - rh];
-
-    if (opts.glow) {
-      const g = ctx.createRadialGradient(x, y - wh * 0.6, 6, x, y - wh * 0.6, 96);
-      g.addColorStop(0, "rgba(255,198,74,.34)");
-      g.addColorStop(1, "rgba(255,198,74,0)");
-      ctx.fillStyle = g;
-      ctx.fillRect(x - 110, y - wh - 90, 220, 200);
-    }
-
-    /* ground shadow */
-    poly(ctx, [[x - bw + 4, y + 4], [x, y + bh + 4], [x + bw + 4, y + 4], [x, y - bh + 4]], "rgba(8,18,42,.45)");
-
-    /* walls */
-    poly(ctx, [[L[0], L[1]], [B[0], B[1]], [B[0], B[1] - wh], [L[0], L[1] - wh]],
-      hidden ? "#1E3466" : (lit ? "#4A6FA8" : "#35538A"), ink, 2);
-    poly(ctx, [[B[0], B[1]], [R[0], R[1]], [R[0], R[1] - wh], [B[0], B[1] - wh]],
-      hidden ? "#1A2C58" : (lit ? "#3D5C90" : "#2A4270"), ink, 2);
-
-    /* windows: two on each face */
-    const winColour = lit ? "#FFE39A" : "#2B4270";
-    const winEdge = lit ? "#B8791C" : "#16294C";
-    function windowOnWall(a, b, t, top, hgt, wdt) {
-      const dx = b[0] - a[0], dy = b[1] - a[1];
-      const px = a[0] + dx * t, py = a[1] + dy * t;
-      const ux = dx * wdt, uy = dy * wdt;
-      poly(ctx, [
-        [px, py - wh + top],
-        [px + ux, py + uy - wh + top],
-        [px + ux, py + uy - wh + top - hgt],
-        [px, py - wh + top - hgt]
-      ], winColour, winEdge, 1.5);
-    }
-    if (!hidden) {
-      windowOnWall(L, B, 0.18, 8, 12, 0.24);
-      windowOnWall(L, B, 0.58, 8, 12, 0.24);
-      windowOnWall(B, R, 0.18, 8, 12, 0.24);
-      windowOnWall(B, R, 0.58, 8, 12, 0.24);
-    }
-
-    /* roof */
-    poly(ctx, [
-      [x - bw - 6, y - wh],
-      [x, y - wh - bh - 8],
-      [x + bw + 6, y - wh],
-      [x, y - wh + bh + 8]
-    ], tone, ink, 2);
-
-    /* snow on the two upper roof edges */
-    poly(ctx, [
-      [x - bw - 6, y - wh],
-      [x, y - wh - bh - 8],
-      [x, y - wh - bh - 2],
-      [x - bw + 2, y - wh + 4]
-    ], "#FFFFFF", null);
-    poly(ctx, [
-      [x + bw + 6, y - wh],
-      [x, y - wh - bh - 8],
-      [x, y - wh - bh - 2],
-      [x + bw - 2, y - wh + 4]
-    ], "#EAF2FF", null);
-
-    /* chimney with snow */
-    ctx.fillStyle = "#6B3A28";
-    ctx.fillRect(x + 16, y - wh - bh - 20, 10, 18);
-    ctx.fillStyle = "#F2F6FF";
-    ctx.fillRect(x + 14, y - wh - bh - 24, 14, 5);
-
-    /* number badge floating above */
-    const badgeY = apex[1] - 30;
-    ctx.fillStyle = hidden ? "#1B3060" : opts.done ? "#FFC64A" : (opts.now ? "#F0455C" : "#3E63A2");
-    ctx.fillRect(x - 16, badgeY, 32, 26);
-    ctx.strokeStyle = "#0A1526";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x - 16, badgeY, 32, 26);
-    ctx.fillStyle = opts.done || opts.now ? "#0A1526" : "#E8F0FF";
-    ctx.font = "13px 'Press Start 2P', monospace";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(hidden ? "?" : String(point.i + 1), x, badgeY + 14);
-
-  }
-
-  /* stop name plate, drawn after the fog so played stops stay readable */
-  function drawStopLabel(ctx, point, opts) {
-    /* Short plate names keep the map readable at phone width. Full names live
-       in the route list beside the map, so nothing is lost. */
-    const text = String(point.stop.short || point.stop.name).toUpperCase();
-    const x = point.x;
-    let size = 15;
-    const maxW = 170;
-    ctx.font = size + "px 'Press Start 2P', monospace";
-    while (size > 11 && ctx.measureText(text).width > maxW) {
-      size -= 1;
-      ctx.font = size + "px 'Press Start 2P', monospace";
-    }
-    const textW = ctx.measureText(text).width;
-    const padX = 9;
-    const boxW = textW + padX * 2;
-    const boxH = size + 13;
-    const mapW = opts && opts.mapW ? opts.mapW : 600;
-    const mapH = opts && opts.mapH ? opts.mapH : 800;
-    /* centre under the building, then nudge the plate back inside the map */
-    const cx = Math.max(boxW / 2 + 8, Math.min(mapW - boxW / 2 - 8, x));
-    const cy = Math.max(boxH / 2 + 8, Math.min(mapH - boxH / 2 - 10, point.y + 69));
-    const left = cx - boxW / 2;
-    const top = cy - boxH / 2;
-
-    /* a short tick ties the plate to its building when the plate had to move */
-    if (Math.abs(cx - x) > 1) {
-      ctx.strokeStyle = opts.now ? "#FFC64A" : "rgba(90,135,196,.55)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(x, point.y + 23 + 2);
-      ctx.lineTo(cx, top);
-      ctx.stroke();
-    }
-
-    ctx.fillStyle = "rgba(12,24,52,.94)";
-    ctx.fillRect(left, top, boxW, boxH);
-    ctx.strokeStyle = opts.now ? "#FFC64A" : "rgba(90,135,196,.55)";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(left, top, boxW, boxH);
-    ctx.fillStyle = opts.now ? "#FFD96E" : "#EAF2FF";
-    ctx.font = size + "px 'Press Start 2P', monospace";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(text, cx, cy + 1);
-  }
-
-  function drawMarker(ctx, x, y, bob) {
-    const cell = 5;
-    const sprite = [
-      "..rr..",
-      ".rrrr.",
-      "..ss..",
-      ".cccc.",
-      ".cccc.",
-      "..c...",
-      ".c.c..",
-      "c...c."
-    ];
-    const colours = { r: "#E8384F", s: "#F0C9A8", c: "#FFC64A" };
-    const w = sprite[0].length * cell;
-    const h = sprite.length * cell;
-    const ox = Math.round(x - w / 2);
-    const oy = Math.round(y - h - 4 - bob);
-
-    for (let r = 0; r < sprite.length; r++) {
-      for (let c = 0; c < sprite[r].length; c++) {
-        const key = sprite[r][c];
-        if (key === ".") continue;
-        ctx.fillStyle = colours[key];
-        ctx.fillRect(ox + c * cell, oy + r * cell, cell, cell);
-      }
-    }
-    ctx.strokeStyle = "#05070F";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(ox - 2, oy - 2, w + 4, h + 4);
-  }
-
-  function renderMapScene(ctx, geo, progress, fromIndex, fog, opts) {
-    const W = geo.W;
-    const H = geo.H;
-    const index = currentHoleIndex();
-    const complete = isComplete();
-
-    ctx.fillStyle = "#1B2C5C";
-    ctx.fillRect(0, 0, W, H);
-
-    /* stars */
-    for (let i = 0; i < 80; i++) {
-      const s = hash("star" + i + "|" + geo.points.length);
-      const x = s % W;
-      const y = (s >> 9) % Math.round(H * 0.62);
-      ctx.fillStyle = i % 6 === 0 ? "rgba(255,214,110,.9)" : "rgba(255,255,255,.72)";
-      ctx.fillRect(x, y, 2, 2);
-    }
-
-    /* ground plane */
-    poly(ctx, [
-      [W / 2, 40],
-      [W - 10, H * 0.52],
-      [W / 2, H - 6],
-      [10, H * 0.52]
-    ], "#2C4C7C", "#6B9AD6", 3);
-
-    /* snow patches */
-    for (let i = 0; i < 70; i++) {
-      const s = hash("snow" + i + "|" + geo.points.length);
-      const px = 30 + (s % (W - 60));
-      const py = 70 + ((s >> 7) % Math.max(1, Math.round(H - 110)));
-      const dx = Math.abs(px - W / 2) / (W / 2);
-      const dy = Math.abs(py - H / 2) / (H / 2);
-      if (dx + dy > 0.92) continue;
-      ctx.fillStyle = i % 5 === 0 ? "rgba(255,214,110,.6)" : "rgba(255,255,255,.5)";
-      ctx.fillRect(px, py, 3, 2);
-    }
-
-    /* pines */
-    const pines = [[52, 240], [556, 300], [64, 470], [540, 520], [300, 90]];
-    pines.forEach((p, i) => {
-      if (p[1] > H - 40) return;
-      const px = p[0], py = p[1];
-      ctx.fillStyle = "#14513C";
-      ctx.fillRect(px - 3, py + 10, 6, 10);
-      for (let k = 0; k < 3; k++) {
-        const w = 26 - k * 6;
-        ctx.fillStyle = k === 2 ? "#2C7A5C" : "#1F6349";
-        ctx.beginPath();
-        ctx.moveTo(px, py - 10 - k * 10);
-        ctx.lineTo(px + w / 2, py + 12 - k * 10);
-        ctx.lineTo(px - w / 2, py + 12 - k * 10);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.fillStyle = "#FFFFFF";
-      ctx.fillRect(px - 6, py - 20, 12, 3);
-    });
-
-    /* road */
-    ctx.strokeStyle = "#16305C";
-    ctx.lineWidth = 26;
-    ctx.lineJoin = "round";
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    geo.points.forEach((p, i) => {
-      if (i === 0) ctx.moveTo(p.x, p.y + 6);
-      else ctx.lineTo(p.x, p.y + 6);
-    });
-    ctx.stroke();
-
-    ctx.strokeStyle = "#FFD96E";
-    ctx.lineWidth = 4;
-    ctx.setLineDash([9, 11]);
-    ctx.beginPath();
-    geo.points.forEach((p, i) => {
-      if (i === 0) ctx.moveTo(p.x, p.y + 6);
-      else ctx.lineTo(p.x, p.y + 6);
-    });
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    /* buildings */
-    geo.points.forEach((point) => {
-      const done = complete || point.i < index;
-      const now = !complete && point.i === index;
-      const next = !complete && point.i === index + 1;
-      const hidden = !complete && point.i > index + 1;
-      drawBuilding(ctx, point, { done: done, now: now, next: next, hidden: hidden, lit: done || now, glow: now });
-    });
-
-    /* fog of war: only the stop you are at and the one after it are lit */
-    if (fog) ctx.drawImage(fog, 0, 0, geo.W, geo.H);
-
-    /* stop names, drawn over the fog so played stops stay readable */
-    if (!opts || opts.labels !== false) {
-      geo.points.forEach((point) => {
-        const hidden = !complete && point.i > index + 1;
-        if (hidden) return;
-        drawStopLabel(ctx, point, { now: !complete && point.i === index, mapW: W, mapH: H });
-      });
-    }
-
-    /* marker */
-    const here = geo.points[Math.min(index, geo.points.length - 1)];
-    let mx = here.x - 90;
-    let my = here.y + 12;
-    if (progress < 1 && fromIndex != null && geo.points[fromIndex]) {
-      const a = geo.points[fromIndex];
-      const b = here;
-      mx = (a.x - 90) + ((b.x - 90) - (a.x - 90)) * progress;
-      my = (a.y + 12) + ((b.y + 12) - (a.y + 12)) * progress;
-    }
-    const bob = progress < 1 ? Math.abs(Math.sin(progress * Math.PI * 6)) * 5 : 0;
-    drawMarker(ctx, mx, my, bob);
-  }
-
-  function buildFog(geo, index) {
-    const c = document.createElement("canvas");
-    c.width = geo.W;
-    c.height = geo.H;
-    const f = c.getContext("2d");
-    f.fillStyle = "rgba(9,18,44,.93)";
-    f.fillRect(0, 0, geo.W, geo.H);
-    f.globalCompositeOperation = "destination-out";
-    [index, index + 1].forEach((i, k) => {
-      const p = geo.points[i];
-      if (!p) return;
-      const r = k === 0 ? 158 : 120;
-      const g = f.createRadialGradient(p.x, p.y - 26, 8, p.x, p.y - 26, r);
-      g.addColorStop(0, "rgba(0,0,0,1)");
-      g.addColorStop(0.6, "rgba(0,0,0,.94)");
-      g.addColorStop(1, "rgba(0,0,0,0)");
-      f.fillStyle = g;
-      f.beginPath();
-      f.arc(p.x, p.y - 26, r, 0, Math.PI * 2);
-      f.fill();
-    });
-    /* played stops stay faintly visible so the route reads as walked */
-    geo.points.forEach((p) => {
-      if (p.i >= index) return;
-      const g = f.createRadialGradient(p.x, p.y - 26, 6, p.x, p.y - 26, 108);
-      g.addColorStop(0, "rgba(0,0,0,.66)");
-      g.addColorStop(1, "rgba(0,0,0,0)");
-      f.fillStyle = g;
-      f.beginPath();
-      f.arc(p.x, p.y - 26, 108, 0, Math.PI * 2);
-      f.fill();
-    });
-    return c;
-  }
-
-  let mapFrom = null;
-
-  function drawMap() {
-    const root = $("#view-map");
-    const geo = mapLayout();
-    const index = currentHoleIndex();
-    const complete = isComplete();
-
-    const list = COURSE.map((stop, i) => {
-      const done = complete || i < index;
-      const now = !complete && i === index;
-      const next = !complete && i === index + 1;
-      const hidden = !complete && i > index + 1;
-      const challenge = CHALLENGES[stop.challenge] || CHALLENGES.bottlecap;
-      const mark = done ? "Played" : now ? "You are here" : next ? "Next" : "Locked";
-      return '<li class="' + (done ? "done" : now ? "now" : next ? "next" : "locked") + '">' +
-        '<span class="n">' + String(i + 1).padStart(2, "0") + "</span>" +
-        '<span class="who"><b>' + (hidden ? "? ? ?" : esc(stop.name)) + "</b><span>" + (hidden ? "Not yet revealed" : esc(challenge.label)) + "</span></span>" +
-        '<span class="mark">' + mark + "</span></li>";
-    }).join("");
-
-    root.innerHTML =
-      '<div class="panel">' +
-        '<span class="eyebrow">The route</span>' +
-        '<h2 class="h2">' + COURSE.length + " holes through Laitumkhrah</h2>" +
-        '<p class="lede">Half four to eleven. Your team walks the street as the holes go by.</p>' +
-      "</div>" +
-      '<div class="map-layout">' +
-        '<div class="map-frame">' +
-          '<canvas id="mapCanvas" class="map-canvas" width="' + geo.W * 2 + '" height="' + geo.H * 2 + '"></canvas>' +
-        "</div>" +
-        '<div class="map-side">' +
-          '<ul class="map-list">' + list + "</ul>" +
-          '<div class="row-actions">' +
-            (index > 0 ? '<button class="btn btn-ghost" type="button" data-action="back-hole">Back a hole</button>' : "") +
-            (complete
-              ? '<button class="btn" type="button" data-view="card">See the card</button>'
-              : '<button class="btn" type="button" data-action="' + (index === COURSE.length - 1 ? "finish" : "next-hole") + '">' +
-                  (index === COURSE.length - 1 ? "Finish the round" : "Next stop &#9654;") + "</button>") +
-          "</div>" +
-        "</div>" +
-      "</div>";
-
-    const canvas = $("#mapCanvas");
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    ctx.setTransform(2, 0, 0, 2, 0, 0);
-    ctx.imageSmoothingEnabled = false;
-
-    const from = mapFrom;
-    mapFrom = index;
-
-    const fog = buildFog(geo, index);
-
-    if (from == null || from === index) {
-      renderMapScene(ctx, geo, 1, null, fog);
-      return;
-    }
-
-    const start = performance.now();
-    const duration = 900;
-    function frame(now) {
-      const t = Math.min(1, (now - start) / duration);
-      renderMapScene(ctx, geo, t, from, fog);
-      if (t < 1) requestAnimationFrame(frame);
-    }
-    requestAnimationFrame(frame);
-  }
-
-  /* ---------------------------------------------------------------------
-     Teams view
-     --------------------------------------------------------------------- */
-
-  function teamOf(playerId) {
-    return state.teams.filter((t) => t.members.indexOf(playerId) > -1)[0] || null;
-  }
-
-  function statBarsHTML(stats) {
-    return stats.map((stat) =>
-      '<div class="stat">' +
-        '<span class="stat-name">' + stat.key + "</span>" +
-        '<span class="stat-bar">' +
-          [0, 1, 2, 3, 4].map((i) => '<span class="stat-seg' + (i < stat.v ? " on" : "") + '"></span>').join("") +
-        "</span>" +
-      "</div>"
-    ).join("");
-  }
-
-  function renderPlayers() {
-    const root = $("#view-players");
-    const players = state.players;
-
-    if (!players.length) {
-      root.innerHTML =
-        '<div class="empty">' +
-          "<h3>The card is empty</h3>" +
-          "<p>Every player answers six quick questions and rolls a character: class, nickname, stats and a sheet worth screenshotting.</p>" +
-          '<button class="btn" type="button" data-action="add-player">Roll the first player</button>' +
-        "</div>";
-      return;
-    }
-
-    const sheets = players.map((player) => {
-      const team = teamOf(player.id);
-      return '<button class="sheet" type="button" data-action="show-card" data-player="' + player.id + '">' +
-        '<div class="sheet-top">' +
-          '<canvas class="sheet-avatar" data-avatar="' + player.id + '" width="96" height="96"></canvas>' +
-          "<div>" +
-            '<div class="sheet-nick">' + esc(player.persona.nick) + "</div>" +
-            '<div class="sheet-class">' + esc(player.persona.label.toUpperCase()) + "</div>" +
-          "</div>" +
-        "</div>" +
-        '<div class="sheet-stats">' + statBarsHTML(player.persona.stats) + "</div>" +
-        '<div class="sheet-foot">' + esc(player.name) + " · " + (team ? esc(team.name) : "no team yet") + "</div>" +
-      "</button>";
-    }).join("");
-
-    const teams = state.teams.map((team) =>
-      '<div class="team-block">' +
-        "<h3>" + esc(team.name) + '<span class="tname">' + (team.mulliganHole != null ? "MULLIGAN BURNT" : "MULLIGAN IN HAND") + "</span></h3>" +
-        '<div class="team-members-list">' +
-          teamMembers(team).map((player) => '<span class="member">' + esc(player.persona.nick) + "</span>").join("") +
-        "</div>" +
-      "</div>"
-    ).join("");
-
-    const bench = state.teams.length ? players.filter((p) => !teamOf(p.id)) : [];
-    const benchHTML = bench.length
-      ? '<div class="bench">' +
-          "<h3>" + bench.length + " still without a team</h3>" +
-          "<p>Arrived after the draw. Drop them into a team, or redraw and start the card again.</p>" +
-          bench.map((player) =>
-            '<div style="display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap">' +
-              '<span class="member">' + esc(player.persona.nick) + "</span>" +
-              '<select class="field" style="width:auto;padding:8px;font-size:13px" data-action="assign-team" data-player="' + player.id + '">' +
-                '<option value="">Add to…</option>' +
-                state.teams.map((t) => '<option value="' + t.id + '">' + esc(t.name) + "</option>").join("") +
-              "</select>" +
-            "</div>"
-          ).join("") +
-        "</div>"
-      : "";
-
-    root.innerHTML =
-      '<div class="panel">' +
-        '<span class="eyebrow">Teams</span>' +
-        '<h2 class="h2">' + players.length + " on the card</h2>" +
-        '<p class="lede">Tap a sheet to see it full size and save it. Stats come straight off the quiz.</p>' +
-        '<div class="row-actions">' +
-          '<button class="btn" type="button" data-action="add-player">Roll a player</button>' +
-          '<button class="btn btn-ghost" type="button" data-action="' + (state.teams.length ? "redraw" : "open-draw") + '">' +
-            (state.teams.length ? "Redraw teams" : "Open the crate") + "</button>" +
-        "</div>" +
-      "</div>" +
-      '<div class="sheet-grid">' + sheets + "</div>" +
-      teams + benchHTML +
-      '<div class="danger"><button class="btn-quiet" type="button" data-action="reset">Start the night again</button></div>';
-
-    players.forEach((player) => {
-      const canvas = document.querySelector('[data-avatar="' + player.id + '"]');
-      if (canvas) drawAvatar(canvas, player.persona);
-    });
-  }
-
-  document.addEventListener("change", (event) => {
-    const select = event.target.closest('[data-action="assign-team"]');
-    if (!select) return;
-    const team = teamById(select.value);
-    const player = playerById(select.dataset.player);
-    if (!team || !player) return;
-    team.members.push(player.id);
-    save();
-    renderAll();
-    toast(player.persona.nick + " joins " + team.name);
-  });
-
-  /* ---------------------------------------------------------------------
-     The quiz
-     --------------------------------------------------------------------- */
-
-  const QUIZ = [
-    {
-      key: "name", type: "text",
-      q: "Who are you?",
-      help: "First name is plenty. It goes on the sheet.",
-      placeholder: "Your name"
-    },
-    {
-      key: "beers", type: "options", numeric: true,
-      q: "On a normal night, how many beers?",
-      help: "Normal night. Not tonight.",
-      options: [
-        { v: 0, l: "None, I'm the driver" },
-        { v: 1, l: "One or two" },
-        { v: 3, l: "Three or four" },
-        { v: 5, l: "Five or six" },
-        { v: 8, l: "Seven plus" }
-      ]
-    },
-    {
-      key: "beer", type: "chips",
-      q: "Your beer of choice?",
-      help: "Tap one, or type your own.",
-      options: ["Kingfisher", "Bira 91", "Budweiser", "Tuborg", "Haywards 5000", "Simba", "Singha"]
-    },
-    {
-      key: "drink", type: "chips",
-      q: "And the drink you actually order?",
-      help: "The one you'd have if the bar has it.",
-      options: ["Old Monk", "Gin and tonic", "Vodka", "Whisky", "Wine", "Cocktail", "Beer only"]
-    },
-    {
-      key: "whiskey", type: "options",
-      q: "What whiskey do you go for?",
-      help: "No judgement either way.",
-      options: [
-        { v: "single", l: "Single malt" },
-        { v: "blend", l: "Blended Scotch" },
-        { v: "bourbon", l: "Bourbon" },
-        { v: "irish", l: "Irish" },
-        { v: "any", l: "Whatever is poured" },
-        { v: "none", l: "I don't drink whiskey" }
-      ]
-    },
-    {
-      key: "smoke", type: "options",
-      q: "Do you smoke?",
-      help: "Last one.",
-      options: [
-        { v: "yes", l: "Yes" },
-        { v: "only", l: "Only when drinking" },
-        { v: "no", l: "No" }
-      ]
-    }
-  ];
-
-  let quizStep = 0;
-  let quizAnswers = {};
-
-  function openQuiz() {
-    quizStep = 0;
-    quizAnswers = {};
-    $("#quizOverlay").hidden = false;
-    renderQuizStep();
-  }
-
-  function renderQuizStep() {
-    const step = QUIZ[quizStep];
-    const value = quizAnswers[step.key];
-
-    $("#quizDots").innerHTML = QUIZ.map((s, i) =>
-      '<span class="dot ' + (i === quizStep ? "is-on" : i < quizStep ? "is-done" : "") + '"></span>'
-    ).join("");
-    $("#quizStepLabel").textContent = "Question " + (quizStep + 1) + " / " + QUIZ.length;
-    $("#quizQuestion").textContent = step.q;
-    $("#quizHelp").textContent = step.help || "";
-    $("#quizBack").style.visibility = quizStep === 0 ? "hidden" : "visible";
-
-    const body = $("#quizBody");
-
-    if (step.type === "text") {
-      body.innerHTML = '<input class="field" id="quizInput" type="text" maxlength="40" autocomplete="off" ' +
-        'placeholder="' + esc(step.placeholder || "") + '" value="' + esc(value || "") + '">';
-      const input = $("#quizInput");
-      input.addEventListener("input", () => {
-        quizAnswers[step.key] = input.value;
-        updateQuizNext();
-      });
-      input.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") nextQuizStep();
-      });
-      setTimeout(() => input.focus(), 80);
-    }
-
-    if (step.type === "options") {
-      body.innerHTML = step.options.map((option) =>
-        '<button class="opt ' + (value === option.v ? "is-on" : "") + '" type="button" data-value="' + esc(option.v) + '">' +
-          esc(option.l) + "</button>"
-      ).join("");
-      $$(".opt", body).forEach((button) => {
-        button.addEventListener("click", () => {
-          quizAnswers[step.key] = step.numeric ? Number(button.dataset.value) : button.dataset.value;
-          renderQuizStep();
-        });
-      });
-    }
-
-    if (step.type === "chips") {
-      const isPreset = step.options.indexOf(value) > -1;
-      body.innerHTML =
-        '<div class="chips-wrap">' +
-          step.options.map((option) =>
-            '<button class="pick ' + (value === option ? "is-on" : "") + '" type="button" data-value="' + esc(option) + '">' + esc(option) + "</button>"
-          ).join("") +
-        "</div>" +
-        '<input class="field" id="quizOther" type="text" maxlength="40" autocomplete="off" style="margin-top:8px" ' +
-          'placeholder="Or type your own" value="' + (isPreset ? "" : esc(value || "")) + '">';
-
-      $$(".pick", body).forEach((button) => {
-        button.addEventListener("click", () => {
-          quizAnswers[step.key] = button.dataset.value;
-          renderQuizStep();
-        });
-      });
-      const other = $("#quizOther");
-      other.addEventListener("input", () => {
-        if (other.value.trim()) {
-          quizAnswers[step.key] = other.value.trim();
-          $$(".pick", body).forEach((button) => button.classList.remove("is-on"));
-        } else {
-          delete quizAnswers[step.key];
-        }
-        updateQuizNext();
-      });
-      other.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") nextQuizStep();
-      });
-    }
-
-    updateQuizNext();
-  }
-
-  function quizAnswered() {
-    const step = QUIZ[quizStep];
-    const value = quizAnswers[step.key];
-    return step.type === "text"
-      ? String(value || "").trim().length > 0
-      : value !== undefined && value !== null && value !== "";
-  }
-
-  function updateQuizNext() {
-    const button = $("#quizNext");
-    button.disabled = false;
-    button.textContent = quizStep === QUIZ.length - 1 ? "Roll the sheet" : "Next";
-    const hint = $("#quizHint");
-    if (hint) hint.hidden = true;
-  }
-
-  function nudgeQuiz() {
-    const step = QUIZ[quizStep];
-    const body = $("#quizBody");
-    if (body) {
-      body.classList.remove("needs-answer");
-      void body.offsetWidth;
-      body.classList.add("needs-answer");
-    }
-    const hint = $("#quizHint");
-    if (hint) {
-      hint.textContent = step.type === "text" ? "Type a name to carry on." : "Pick an answer to carry on.";
-      hint.hidden = false;
-    }
-  }
-
-  function nextQuizStep() {
-    if (!quizAnswered()) { nudgeQuiz(); return; }
-    if (quizStep === QUIZ.length - 1) {
-      finishQuiz();
-    } else {
-      quizStep += 1;
-      renderQuizStep();
-    }
-  }
-
-  function finishQuiz() {
-    const name = String(quizAnswers.name || "").trim();
-    if (!name) return;
-    const answers = {
-      beers: Number(quizAnswers.beers),
-      beer: quizAnswers.beer || "Whatever's cold",
-      drink: quizAnswers.drink || "Whatever's going",
-      whiskey: quizAnswers.whiskey || "any",
-      smoke: quizAnswers.smoke || "no"
-    };
-    const player = { id: uid(), name: name, answers: answers, persona: buildPersona(name, answers) };
-    state.players.push(player);
-    save();
-    $("#quizOverlay").hidden = true;
-    renderAll();
-    showFaceCard(player);
-  }
-
-  /* ---------------------------------------------------------------------
-     Character sheet
      --------------------------------------------------------------------- */
 
   const PIXEL_FONT = "'Press Start 2P', monospace";
@@ -1754,7 +770,10 @@
      tap from Photos. The PNG is captured when the canvas is drawn so the share
      call happens inside the tap Safari requires; the download stays as the
      fallback for desktop and anywhere sharing is unavailable. */
-  const saveBlobs = { photo: null, card: null };
+
+  /* ---- saving an image on a phone ---- */
+
+  const saveBlobs = { photo: null, card: null, score: null };
 
   function captureSaveBlob(kind, canvas) {
     if (!canvas || !canvas.toBlob) return;
@@ -1783,7 +802,7 @@
   }
 
   function saveImage(kind, canvas, filename) {
-    const label = kind === "card" ? "Card" : "Photo";
+    const label = kind === "card" ? "Card" : kind === "score" ? "Night card" : "Photo";
     const download = (blob) => {
       downloadBlob(blob, filename);
       toast(label + " downloaded");
@@ -1823,126 +842,7 @@
   let drawSize = 2;
   let drawnTeams = null;
 
-  function openDraw() {
-    if (state.players.length < 2) {
-      toast("Two players at least. Get the others on the card first.");
-      return;
-    }
-    drawSize = state.teamSize || 2;
-    drawnTeams = null;
-    $("#drawStage").innerHTML = "";
-    $("#drawLock").hidden = true;
-    const crate = $("#crate");
-    crate.classList.remove("shake", "burst");
-    crate.style.opacity = "";
-    $("#drawBtn").disabled = false;
-    $("#drawBtn").textContent = "Open it";
-    $$("#sizeSeg button").forEach((button) => {
-      button.classList.toggle("is-active", Number(button.dataset.size) === drawSize);
-    });
-    refreshDraw();
-    $("#drawOverlay").hidden = false;
-  }
-
-  /* What the crate needs before it will open, and what it wants to warn about. */
-  function drawCheck() {
-    const players = state.players.length;
-    if (players < 2) return { block: "Two players at least. You have " + players + "." };
-    if (players < drawSize) {
-      return { block: "You need " + drawSize + " players for teams of " + drawSize + ". You have " + players + "." };
-    }
-    if (players % drawSize === 1 && players > drawSize) {
-      return { warn: "One team will be left with a single player." };
-    }
-    return {};
-  }
-
-  function refreshDraw() {
-    const check = drawCheck();
-    const note = $("#drawNote");
-    const text = check.block || check.warn || "";
-    if (note) {
-      note.textContent = text;
-      note.hidden = !text;
-      note.classList.toggle("is-block", Boolean(check.block));
-    }
-    const button = $("#drawBtn");
-    if (button) {
-      button.disabled = Boolean(check.block);
-      button.setAttribute("aria-disabled", check.block ? "true" : "false");
-    }
-    if (check.block) {
-      drawnTeams = null;
-      $("#drawStage").innerHTML = "";
-      $("#drawLock").hidden = true;
-      if (button) button.textContent = "Open it";
-    }
-  }
-
-  function buildTeams() {
-    const order = shuffle(state.players);
-    const groups = [];
-    for (let i = 0; i < order.length; i += drawSize) groups.push(order.slice(i, i + drawSize));
-    const names = shuffle(TEAM_NAMES);
-    drawnTeams = groups.map((members, i) => ({
-      id: uid(),
-      name: names[i % names.length],
-      members: members.map((player) => player.id),
-      mulliganHole: null
-    }));
-
-    $("#drawStage").innerHTML = drawnTeams.map((team, i) =>
-      '<div class="draw-team" style="animation-delay:' + i * 160 + 'ms">' +
-        '<div class="dname">' + esc(team.name) + "</div>" +
-        '<div class="dmem">' + team.members.map((id) => esc(playerById(id).name)).join(" &amp; ") + "</div>" +
-        '<div class="dnick">' + team.members.map((id) => esc(playerById(id).persona.nick)).join(" · ") + "</div>" +
-      "</div>"
-    ).join("");
-  }
-
-  function runDraw() {
-    const check = drawCheck();
-    if (check.block) {
-      refreshDraw();
-      toast(check.block);
-      return;
-    }
-    const crate = $("#crate");
-    crate.classList.remove("shake", "burst");
-    void crate.offsetWidth;
-    crate.classList.add("shake");
-    $("#drawBtn").disabled = true;
-    setTimeout(() => {
-      crate.classList.add("burst");
-      buildTeams();
-      $("#drawBtn").disabled = false;
-      $("#drawBtn").textContent = "Open again";
-      $("#drawLock").hidden = false;
-    }, 760);
-  }
-
-  function lockDraw() {
-    if (!drawnTeams) {
-      toast(drawCheck().block || "Open the crate first.");
-      return;
-    }
-    state.teams = drawnTeams;
-    state.scores = {};
-    state.hole = 0;
-    state.shot = null;
-    state.teamSize = drawSize;
-    state.drawn = true;
-    lastTotals = {};
-    save();
-    $("#drawOverlay").hidden = true;
-    renderAll();
-    setView("play");
-    toast("Teams are set. First stop: " + COURSE[0].name);
-  }
-
-  /* ---------------------------------------------------------------------
-     Photo frame
-     --------------------------------------------------------------------- */
+  /* ---- photo frame ---- */
 
   const FRAME = {
     portrait: {
@@ -1958,9 +858,6 @@
       headSize: 24, subSize: 15, lineSize: 34, footSize: 12
     }
   };
-
-  let photoImage = null;
-  let photoFormat = "portrait";
 
   function drawCover(ctx, img, x, y, w, h) {
     const iw = img.naturalWidth || img.width;
@@ -2019,12 +916,12 @@
     ctx.fillStyle = "#E8384F";
     ctx.fillRect(W / 2 + 86, frame.rule - 4, 14, 14);
 
-    const stop = isComplete() ? null : COURSE[currentHoleIndex()];
+    const stop = isComplete() ? null : PUBS[currentHoleIndex()];
     ctx.font = "700 " + frame.lineSize + "px " + HEAD_FONT;
     ctx.fillStyle = "#F2F6FF";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(stop ? "Hole " + (currentHoleIndex() + 1) + " · " + stop.name : "Full time", W / 2, frame.line);
+    ctx.fillText(stop ? "Stop " + (currentHoleIndex() + 1) + " · " + stop.name : "Full time", W / 2, frame.line);
 
     pixelText(ctx, "LAITUMKHRAH · SHILLONG", W / 2, frame.foot, frame.footSize, "rgba(196,210,238,.7)");
 
@@ -2036,41 +933,832 @@
      Wiring
      --------------------------------------------------------------------- */
 
-  $("#quizNext").addEventListener("click", nextQuizStep);
-  $("#quizBack").addEventListener("click", () => {
-    if (quizStep > 0) { quizStep -= 1; renderQuizStep(); }
+  /* ==========================================================================
+     Screens
+     ========================================================================== */
+
+  let pubIndex = 0;
+  let lastPoints = {};
+  let pendingShot = null;
+
+  function challengeStops() {
+    return PUBS.filter((stop) => stop.challenge);
+  }
+
+  function teamColour(i) {
+    return AVATAR_COLOURS[i % AVATAR_COLOURS.length];
+  }
+
+  function setView(name) {
+    $$(".view").forEach((v) => v.classList.toggle("is-active", v.id === "view-" + name));
+    $$(".tab").forEach((t) => t.classList.toggle("is-active", t.dataset.view === name));
+    if (name === "map") startMap();
+    else stopMap();
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
+
+  function renderAll(animate) {
+    renderChrome(animate);
+    renderHow();
+    if ($("#view-pub").classList.contains("is-active")) renderPub();
+  }
+
+  /* ---------------- chrome: score bar + stop pill ---------------- */
+
+  function renderChrome(animate) {
+    const bar = $("#scorebar");
+    const pill = $("#stopPill");
+    if (!isDrawn()) {
+      bar.innerHTML = "";
+      pill.hidden = true;
+      $("#brandSub").textContent = "Christmas pub crawl";
+      return;
+    }
+    bar.innerHTML = state.teams.map((t, i) => {
+      const shots = state.photos.filter((p) => p.team === t.id || p.by === t.id).length;
+      return '<button class="chip" type="button" data-team="' + t.id + '">' +
+        '<span class="dot" style="background:' + teamColour(i) + '"></span>' +
+        '<span class="name">' + esc(t.name) + "</span>" +
+        '<b data-pts="' + t.id + '">' + teamPoints(t.id) + "</b>" +
+        '<i class="chip-ph">' + shots + "</i>" +
+        "</button>";
+    }).join("");
+    pill.hidden = false;
+    pill.textContent = isComplete() ? "Full time" : "Stop " + (currentHoleIndex() + 1) + " / " + PUBS.length;
+    $("#brandSub").textContent = isComplete() ? "Full time" : "Christmas pub crawl";
+    if (animate) {
+      state.teams.forEach((t) => {
+        const pts = teamPoints(t.id);
+        if (lastPoints[t.id] !== undefined && lastPoints[t.id] !== pts) {
+          const chip = $('[data-team="' + t.id + '"]', bar);
+          if (chip) chip.classList.add("pop");
+        }
+      });
+    }
+    const next = {};
+    state.teams.forEach((t) => { next[t.id] = teamPoints(t.id); });
+    lastPoints = next;
+  }
+
+  /* ---------------- how it works ---------------- */
+
+  function statCard(value, label, tone) {
+    return '<div class="stat ' + (tone || "") + '"><b>' + value + "</b><span>" + esc(label) + "</span></div>";
+  }
+
+  function renderHow() {
+    const body = $("#howBody");
+    const typed = ($("#playerName") || {}).value || "";
+    const drawn = isDrawn();
+    const html = [];
+
+    html.push('<div class="hero-block">' +
+      '<div class="eyebrow">Laitumkhrah · Shillong · ' + PUBS.length + " pubs</div>" +
+      '<h1 class="hero">' + esc(RULES.hero) + " <em>" + esc(RULES.heroEm) + "</em></h1>" +
+      '<p class="lede">' + esc(RULES.lede) + "</p>" +
+      "</div>");
+
+    html.push('<div class="stat-grid">' +
+      statCard(PUBS.length, "pubs") +
+      statCard(challengeStops().length, "shot pubs", "gold") +
+      statCard(PHOTOS.length, "photos", "violet") +
+      "</div>");
+
+    html.push('<div class="card section-gap"><div class="eyebrow">How you score</div>' +
+      '<div class="points" style="margin-top:14px">' +
+      RULES.pointRows.map((row) =>
+        '<div class="point-row"><span class="point-badge ' + (row.tone || "") + '">' + esc(row.badge) + "</span>" +
+        '<div class="point-copy"><b>' + esc(row.label) + "</b><span>" + esc(row.note) + "</span></div></div>"
+      ).join("") + "</div></div>");
+
+    html.push('<div class="card section-gap"><div class="eyebrow">The night</div>' +
+      '<div class="steps" style="margin-top:14px">' +
+      RULES.steps.map((step, i) =>
+        '<div class="step"><span class="step-n">' + (i + 1) + "</span>" +
+        '<div class="step-copy"><b>' + esc(step.title) + "</b><span>" + esc(step.note) + "</span></div></div>"
+      ).join("") + "</div></div>");
+
+    if (!drawn) {
+      html.push('<div class="card section-gap funnel-step">' +
+        '<div class="funnel-head"><span class="funnel-title">1 · Add the players</span>' +
+        '<span class="funnel-title">' + state.players.length + " on the list</span></div>" +
+        '<div class="field"><input id="playerName" placeholder="Name" maxlength="24" autocomplete="off" enterkeyhint="done">' +
+        '<button class="btn primary small" type="button" data-add-player>Add</button></div>' +
+        '<div class="player-list" id="playerList"></div>' +
+        "</div>");
+
+      html.push('<div class="card section-gap funnel-step">' +
+        '<div class="funnel-head"><span class="funnel-title">2 · Draw the teams</span></div>' +
+        '<div class="seg" id="sizeSeg">' +
+        '<button class="seg-btn' + (state.teamSize === 2 ? " is-active" : "") + '" type="button" data-size="2">Teams of 2</button>' +
+        '<button class="seg-btn' + (state.teamSize === 3 ? " is-active" : "") + '" type="button" data-size="3">Teams of 3</button>' +
+        "</div>" +
+        '<button class="btn ghost" type="button" data-draw>Draw the teams</button>' +
+        "</div>");
+
+      html.push('<div class="section-gap"><button class="btn primary" type="button" data-start disabled>Start the night</button></div>');
+    } else {
+      html.push('<div class="card section-gap">' +
+        '<div class="funnel-head"><span class="funnel-title">Night in progress</span>' +
+        '<span class="funnel-title">' + (isComplete() ? "Full time" : "Stop " + (currentHoleIndex() + 1) + " of " + PUBS.length) + "</span></div>" +
+        '<div class="teams-preview" style="margin-top:12px">' +
+        state.teams.map((t) =>
+          '<div class="team-line"><b>' + esc(t.name) + "</b><span>" + esc(teamNames(t)) + "</span></div>"
+        ).join("") + "</div>" +
+        '<button class="btn primary" style="margin-top:14px" type="button" data-open-map>' +
+        (isComplete() ? "See the night card" : "Open the map") + "</button>" +
+        '<button class="btn ghost" style="margin-top:10px" type="button" data-reset>Start over</button>' +
+        "</div>");
+    }
+
+    html.push('<div class="card section-gap"><div class="funnel-head">' +
+      '<span class="eyebrow">The photo list</span>' +
+      '<span class="funnel-title">+' + POINTS.photo + " each</span></div>" +
+      '<p class="lede" style="margin:6px 0 12px">Ten shots, whole team in frame. Tap a team to take it.</p>' +
+      '<div class="photo-list">' + photoRowsHTML() + "</div></div>");
+
+    html.push('<div class="card section-gap"><div class="eyebrow">The route</div>' +
+      '<div class="route-list" style="margin-top:8px">' +
+      PUBS.map((stop, i) => {
+        const done = drawn && pubDone(i);
+        return '<div class="route-row"><span class="route-n">' + (i + 1) + "</span>" +
+          '<div class="route-main"><b>' + esc(stop.name) + "</b><span>" + esc(stop.drink) +
+          (done ? " · done" : "") + "</span></div>" +
+          (stop.challenge ? '<span class="route-tag">' + esc(stop.challenge) + "</span>" : "") +
+          "</div>";
+      }).join("") + "</div></div>");
+
+    body.innerHTML = html.join("");
+    renderPlayerList();
+    if (typed && $("#playerName")) $("#playerName").value = typed;
+    const startBtn = $("[data-start]", body);
+    if (startBtn) startBtn.disabled = !isDrawn();
+  }
+
+  function teamInitials(team) {
+    return team.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+  }
+
+  function photoRowsHTML() {
+    return PHOTOS.map((item, i) => {
+      const chips = isDrawn()
+        ? state.teams.map((t, n) => {
+            const got = !!photoOf("list", { item: i, team: t.id });
+            return '<button class="ph-chip' + (got ? " is-on" : "") + '" type="button" data-capture="list" data-team="' + t.id +
+              '" data-item="' + i + '" style="--tone:' + teamColour(n) + '" aria-label="' + esc(t.name + " · " + item) + '">' +
+              teamInitials(t) + "</button>";
+          }).join("")
+        : "";
+      return '<div class="photo-row"><span class="ph-n">' + String(i + 1).padStart(2, "0") + "</span>" +
+        '<span class="ph-text">' + esc(item) + "</span>" +
+        '<span class="ph-teams">' + chips + "</span></div>";
+    }).join("");
+  }
+
+  function renderPlayerList() {
+    const list = $("#playerList");
+    if (!list) return;
+    if (!state.players.length) {
+      list.innerHTML = '<p class="lede" style="margin:0">Nobody yet. Add the first name.</p>';
+      return;
+    }
+    list.innerHTML = state.players.map((p) =>
+      '<button class="player-chip" type="button" data-show-card="' + p.id + '">' +
+      '<canvas width="26" height="26" data-avatar="' + p.id + '"></canvas>' +
+      esc(p.persona.nick) +
+      '<span class="pc-x" data-remove-player="' + p.id + '" role="button" aria-label="Remove">×</span>' +
+      "</button>"
+    ).join("");
+    $$("[data-avatar]", list).forEach((canvas) => {
+      const p = playerById(canvas.dataset.avatar);
+      if (p) drawAvatar(canvas, p.persona);
+    });
+  }
+
+  /* ---------------- pub ---------------- */
+
+  let ruleShownFor = -1;
+
+  function shotButton(opts, label, cls) {
+    const got = photoOf(opts.kind, opts);
+    return '<button class="' + (cls || "btn ghost") + (got ? " has-shot" : "") + '" type="button" data-capture="' + opts.kind + '"' +
+      (opts.pub != null ? ' data-pub="' + opts.pub + '"' : "") +
+      (opts.team ? ' data-team="' + opts.team + '"' : "") +
+      (opts.by ? ' data-by="' + opts.by + '"' : "") +
+      (opts.item != null ? ' data-item="' + opts.item + '"' : "") + ">" +
+      (got ? "✓ " + label : label) + "</button>";
+  }
+
+  function renderPub() {
+    const body = $("#pubBody");
+    if (isComplete()) {
+      body.innerHTML = fullTimeHTML();
+      const canvas = $("#scoreCanvas");
+      if (canvas) { drawScoreCard(canvas); captureSaveBlob("score", canvas); }
+      return;
+    }
+    const i = Math.min(Math.max(pubIndex, 0), PUBS.length - 1);
+    const stop = PUBS[i];
+    const isNow = i === state.hole;
+    const firstLook = ruleShownFor !== i;
+    ruleShownFor = i;
+
+    const rows = state.teams.map((t, n) => {
+      const got = photoOf("pub", { pub: i, team: t.id });
+      return '<button class="team-row' + (got ? " is-done" : "") + '" type="button" data-capture="pub" data-pub="' + i +
+        '" data-team="' + t.id + '"' + (isNow ? "" : " disabled") + ">" +
+        '<span class="tr-dot" style="background:' + teamColour(n) + '"></span>' +
+        '<span class="tr-copy"><b>' + esc(t.name) + "</b><span>" + esc(teamNames(t)) + "</span></span>" +
+        '<span class="tr-state">' + (got ? "✓" : "📷") + "</span></button>";
+    }).join("");
+
+    const pending = state.teams.filter((t) => !photoOf("pub", { pub: i, team: t.id })).length;
+
+    body.innerHTML =
+      '<div class="pub-hero">' +
+      '<div class="eyebrow">' + (isNow ? "Stop " + (i + 1) + " of " + PUBS.length : "Revisiting stop " + (i + 1)) + "</div>" +
+      "<h1>" + esc(stop.name) + "</h1>" +
+      '<div class="pub-meta">' +
+      (stop.challenge ? '<span class="route-tag">' + esc(stop.challenge) + "</span>" : "") +
+      '<span class="eyebrow">' + esc(stop.drink) + "</span>" +
+      "</div></div>" +
+      '<div class="card section-gap drink-card">' +
+      '<span class="drink-ico">◍</span>' +
+      '<div class="drink-copy"><span>Order</span><b>' + esc(stop.order) + "</b></div></div>" +
+      '<div class="card section-gap rule-card' + (firstLook ? " reveal" : "") + '">' +
+      '<div class="ch-label">' + esc(RULES.ruleLabel) + "</div>" +
+      '<p class="rule-text">' + esc(ruleFor(i)) + "</p>" +
+      (isNow && isDrawn()
+        ? '<div class="break-row">' + state.teams.map((t) => {
+            const other = state.teams.filter((x) => x.id !== t.id)[0];
+            const got = photoOf("broke", { team: t.id });
+            return '<button class="break-btn' + (got ? " is-on" : "") + '" type="button" data-capture="broke" data-pub="' + i +
+              '" data-team="' + t.id + '"' + (other ? ' data-by="' + other.id + '"' : "") + ">" +
+              (got ? "✓ " : "") + esc(t.name) + " broke it</button>";
+          }).join("") + "</div>"
+        : "") +
+      "</div>" +
+      (stop.challenge
+        ? '<div class="card section-gap challenge">' +
+          '<div class="ch-label">' + esc(RULES.challengeLabel) + " · +" + POINTS.challenge + "</div>" +
+          "<p>" + esc(stop.rule) + "</p>" +
+          '<div class="pick-row">' + state.teams.map((t) =>
+            shotButton({ kind: "challenge", pub: i, team: t.id }, esc(t.name) + " won it", "pick" + (photoOf("challenge", { pub: i, team: t.id }) ? " is-won" : ""))
+          ).join("") + "</div></div>"
+        : "") +
+      '<div class="section-gap"><div class="eyebrow" style="margin-bottom:10px">The round · +' + POINTS.pub + " each</div>" +
+      '<div class="team-rows">' + rows + "</div>" +
+      (pending && isNow ? '<p class="board-note">' + pending + (pending === 1 ? " team" : " teams") + " still to photograph.</p>" : "") +
+      "</div>" +
+      '<div class="pub-actions">' +
+      (isNow
+        ? '<button class="btn primary" type="button" data-next>' + (i === PUBS.length - 1 ? "Finish the night" : "Next pub →") + "</button>"
+        : '<button class="btn primary" type="button" data-back>Back to the current pub</button>') +
+      '<button class="btn ghost" type="button" data-back>Back to the map</button>' +
+      "</div>";
+  }
+
+  function fullTimeHTML() {
+    const ranked = rankedTeams();
+    const top = ranked[0];
+    const tie = ranked.filter((r) => r.points === top.points).length > 1;
+    const shotOptions = state.teams.map((t) =>
+      shotButton({ kind: "shot", team: t.id }, esc(t.name) + " · shot of the night", "pick" + (photoOf("shot", { team: t.id }) ? " is-won" : ""))
+    ).join("");
+    return '<div class="pub-hero"><div class="eyebrow">Full time</div><h1>' +
+      (tie ? "Level at the top" : esc(top.team.name) + " takes it") + "</h1>" +
+      '<p class="lede">' + (tie ? "Same points." : esc(teamNames(top.team)) + " · " + top.points + " points") + "</p></div>" +
+      '<div class="card section-gap"><div class="eyebrow">The night card</div>' +
+      '<canvas id="scoreCanvas" class="night-card" aria-label="The night in photos"></canvas>' +
+      '<div class="sheet-row"><button class="btn primary" id="saveScore" type="button">Save the card</button></div></div>' +
+      '<div class="card section-gap"><div class="eyebrow">Final scores</div>' +
+      '<div class="board" style="margin-top:12px">' + boardRows() + "</div></div>" +
+      '<div class="card section-gap"><div class="eyebrow">Shot of the night · +' + POINTS.shot + "</div>" +
+      '<div class="pick-row">' + shotOptions + "</div></div>" +
+      '<div class="pub-actions"><button class="btn ghost" type="button" data-back>Back to the map</button>' +
+      '<button class="btn ghost" type="button" data-reset>Start over</button></div>';
+  }
+
+  function boardRows() {
+    return rankedTeams().map((row, i) =>
+      '<div class="board-row' + (i === 0 ? " is-lead" : "") + '">' +
+      '<span class="rank">' + (i + 1) + "</span>" +
+      '<div class="bd-copy"><b>' + esc(row.team.name) + "</b><span>" +
+      row.pubs + " of " + PUBS.length + " pubs · " + row.photos + " list photos" +
+      (row.wins ? " · " + row.wins + " challenge" + (row.wins > 1 ? "s" : "") : "") + "</span></div>" +
+      '<span class="bd-pts">' + row.points + "</span></div>"
+    ).join("");
+  }
+
+  function renderBoard() {
+    $("#boardBody").innerHTML = state.teams.length
+      ? '<div class="board">' + boardRows() + "</div>" +
+        '<div class="card" style="margin-top:14px"><div class="eyebrow">Shot of the night · +' + POINTS.shot + "</div>" +
+        '<div class="pick-row">' + state.teams.map((t) =>
+          shotButton({ kind: "shot", team: t.id }, esc(t.name), "pick" + (photoOf("shot", { team: t.id }) ? " is-won" : ""))
+        ).join("") + "</div></div>"
+      : '<p class="lede">No teams drawn yet.</p>';
+  }
+
+  /* ---------------- the night card: every photo laid out ---------------- */
+
+  function drawScoreCard(canvas) {
+    const ranked = rankedTeams();
+    const W = 1080;
+    const cols = 3;
+    const cell = 300;
+    const gap = 24;
+    const rows = Math.max(1, Math.ceil(state.photos.length / cols));
+    const H = 300 + rows * (cell + 46);
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#080B14";
+    ctx.fillRect(0, 0, W, H);
+
+    pixelText(ctx, "THE LAITUMKHRAH OPEN", W / 2, 70, 30, "#F5C451");
+    pixelText(ctx, "THE NIGHT IN PICTURES", W / 2, 116, 16, "rgba(242,246,255,.6)");
+
+    ctx.textAlign = "left";
+    ranked.forEach((row, i) => {
+      const y = 176 + i * 34;
+      ctx.font = "600 24px ui-sans-serif, -apple-system, sans-serif";
+      ctx.fillStyle = i === 0 ? "#F5C451" : "#F2F6FF";
+      ctx.fillText((i + 1) + "  " + row.team.name, 60, y);
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#F2F6FF";
+      ctx.fillText(row.points + " pts", W - 60, y);
+      ctx.textAlign = "left";
+    });
+
+    const top = 300;
+    state.photos.forEach((p, i) => {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const x = 60 + col * (cell + gap);
+      const y = top + row * (cell + 46);
+      ctx.fillStyle = "#121A2C";
+      ctx.fillRect(x, y, cell, cell);
+      if (p.src) {
+        const img = new Image();
+        img.onload = () => {
+          drawCover(ctx, img, x, y, cell, cell);
+          ctx.strokeStyle = "rgba(245,196,81,.5)";
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x, y, cell, cell);
+        };
+        img.src = p.src;
+      } else {
+        pixelText(ctx, "NO PHOTO", x + cell / 2, y + cell / 2, 12, "rgba(242,246,255,.4)");
+      }
+      const team = state.teams.filter((t) => t.id === p.team || t.id === p.by)[0];
+      ctx.font = "500 18px ui-sans-serif, -apple-system, sans-serif";
+      ctx.fillStyle = "rgba(242,246,255,.75)";
+      ctx.fillText(photoLabel(p, team), x + 2, y + cell + 26);
+    });
+
+    pixelText(ctx, "LAITUMKHRAH · SHILLONG · CHRISTMAS", W / 2, H - 40, 12, "rgba(196,210,238,.55)");
+  }
+
+  function photoLabel(p, team) {
+    const who = team ? team.name : "";
+    if (p.kind === "pub") return PUBS[p.pub].short + " · " + who;
+    if (p.kind === "challenge") return PUBS[p.pub].short + " challenge · " + who;
+    if (p.kind === "list") return PHOTOS[p.item] + " · " + who;
+    if (p.kind === "shot") return "Shot of the night · " + who;
+    if (p.kind === "broke") return "Rule broken · " + who;
+    return "";
+  }
+
+  /* ==========================================================================
+     The map — the route is the navigation
+     ========================================================================== */
+
+  const MAP = { w: 720, h: 1180 };
+  const NODES = [
+    { x: 190, y: 1000 }, { x: 420, y: 880 }, { x: 220, y: 700 },
+    { x: 470, y: 560 }, { x: 260, y: 380 }, { x: 480, y: 200 }
+  ];
+  const cam = { x: NODES[0].x, y: NODES[0].y, z: 1.15 };
+  const camTo = { x: NODES[0].x, y: NODES[0].y, z: 1.15 };
+  const marker = { x: NODES[0].x, y: NODES[0].y };
+  let mapOn = false;
+  let mapRaf = 0;
+  let pulse = 0;
+  let travelJob = null;
+
+  function nodeAt(i) {
+    return NODES[Math.max(0, Math.min(i, NODES.length - 1))];
+  }
+
+  function startMap() {
+    const cv = $("#mapCanvas");
+    if (!cv) return;
+    const node = nodeAt(currentHoleIndex());
+    cam.x = node.x; cam.y = node.y; camTo.x = node.x; camTo.y = node.y;
+    marker.x = node.x; marker.y = node.y;
+    travelJob = null;
+    mapOn = true;
+    cancelAnimationFrame(mapRaf);
+    const step = () => {
+      if (!mapOn) return;
+      pulse += 0.045;
+      drawMap();
+      mapRaf = requestAnimationFrame(step);
+    };
+    mapRaf = requestAnimationFrame(step);
+  }
+
+  function stopMap() {
+    mapOn = false;
+    cancelAnimationFrame(mapRaf);
+  }
+
+  function travelTo(index, done) {
+    const to = nodeAt(index);
+    travelJob = { from: { x: marker.x, y: marker.y }, to: { x: to.x, y: to.y }, start: performance.now(), dur: 1500, done: done };
+  }
+
+  function drawMap() {
+    const cv = $("#mapCanvas");
+    if (!cv) return;
+    const rect = cv.getBoundingClientRect();
+    if (!rect.width) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(rect.width * dpr);
+    const h = Math.round(rect.height * dpr);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, rect.width, rect.height);
+
+    if (travelJob) {
+      const t = Math.min(1, (performance.now() - travelJob.start) / travelJob.dur);
+      const e = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+      marker.x = travelJob.from.x + (travelJob.to.x - travelJob.from.x) * e;
+      marker.y = travelJob.from.y + (travelJob.to.y - travelJob.from.y) * e;
+      camTo.x = marker.x; camTo.y = marker.y;
+      if (t >= 1) {
+        const cb = travelJob.done;
+        travelJob = null;
+        if (cb) cb();
+      }
+    }
+
+    cam.x += (camTo.x - cam.x) * 0.14;
+    cam.y += (camTo.y - cam.y) * 0.14;
+    cam.z += (camTo.z - cam.z) * 0.14;
+
+    const W = rect.width;
+    const H = rect.height;
+    ctx.save();
+    ctx.translate(W / 2 - cam.x * cam.z, H / 2 - cam.y * cam.z);
+    ctx.scale(cam.z, cam.z);
+
+    ctx.fillStyle = "rgba(255,255,255,.07)";
+    for (let x = 40; x < MAP.w; x += 56) {
+      for (let y = 40; y < MAP.h; y += 56) {
+        ctx.fillRect(x, y, 2, 2);
+      }
+    }
+
+    const here = Math.min(state.hole, PUBS.length - 1);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.setLineDash([2, 14]);
+    ctx.strokeStyle = "rgba(255,255,255,.18)";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(NODES[0].x, NODES[0].y);
+    for (let i = 1; i < NODES.length; i++) ctx.lineTo(NODES[i].x, NODES[i].y);
+    ctx.stroke();
+
+    ctx.setLineDash([]);
+    ctx.strokeStyle = "rgba(245,196,81,.85)";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(NODES[0].x, NODES[0].y);
+    for (let i = 1; i <= Math.max(0, here); i++) ctx.lineTo(NODES[i].x, NODES[i].y);
+    ctx.lineTo(marker.x, marker.y);
+    ctx.stroke();
+
+    NODES.forEach((node, i) => {
+      const unlocked = i <= state.hole;
+      const isHere = i === currentHoleIndex() && !isComplete();
+      const isNext = i === state.hole + 1;
+      const done = pubDone(i) || (i < state.hole && unlocked);
+
+      if (unlocked || isNext) {
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, isHere ? 15 : 12, 0, Math.PI * 2);
+        ctx.fillStyle = done ? "#F5C451" : unlocked ? "rgba(245,196,81,.22)" : "rgba(255,255,255,.06)";
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = done ? "#F5C451" : unlocked ? "rgba(245,196,81,.9)" : "rgba(255,255,255,.28)";
+        ctx.stroke();
+        if (done) {
+          ctx.strokeStyle = "#0A0F1C";
+          ctx.lineWidth = 3.4;
+          ctx.beginPath();
+          ctx.moveTo(node.x - 5, node.y);
+          ctx.lineTo(node.x - 1, node.y + 4.5);
+          ctx.lineTo(node.x + 6, node.y - 4);
+          ctx.stroke();
+        }
+      } else {
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, 6, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255,255,255,.14)";
+        ctx.fill();
+      }
+
+      if (unlocked || isNext) {
+        ctx.font = (isHere ? "600 15px " : "500 13px ") + "ui-sans-serif, -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillStyle = isHere ? "#F2F6FF" : "rgba(242,246,255,.62)";
+        ctx.fillText(PUBS[i].short, node.x, node.y + 22);
+        if (PUBS[i].challenge) {
+          ctx.fillStyle = "rgba(245,196,81,.85)";
+          ctx.font = "500 11px ui-sans-serif, -apple-system, sans-serif";
+          ctx.fillText(PUBS[i].challenge, node.x, node.y + 40);
+        }
+      }
+    });
+
+    const glow = 16 + Math.sin(pulse) * 4;
+    const grad = ctx.createRadialGradient(marker.x, marker.y, 2, marker.x, marker.y, glow + 16);
+    grad.addColorStop(0, "rgba(255,255,255,.9)");
+    grad.addColorStop(0.45, "rgba(245,196,81,.35)");
+    grad.addColorStop(1, "rgba(245,196,81,0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(marker.x, marker.y, glow + 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(marker.x, marker.y, 7, 0, Math.PI * 2);
+    ctx.fillStyle = "#FFF6DC";
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(10,15,28,.85)";
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function openPub(index) {
+    pubIndex = index;
+    renderPub();
+    setView("pub");
+  }
+
+  function nextStop() {
+    if (state.hole >= PUBS.length) return;
+    const from = { x: marker.x, y: marker.y };
+    const target = state.hole + 1;
+    state.hole = target;
+    save();
+    renderChrome(true);
+    setView("map");
+    marker.x = from.x; marker.y = from.y;
+    cam.x = from.x; cam.y = from.y;
+    camTo.x = from.x; camTo.y = from.y;
+    travelTo(Math.min(target, PUBS.length - 1), () => {
+      renderAll();
+      if (target < PUBS.length) {
+        setTimeout(() => { pubIndex = target; renderPub(); setView("pub"); }, 320);
+      } else {
+        pubIndex = 0;
+        renderPub();
+        setView("pub");
+      }
+    });
+  }
+
+  /* ==========================================================================
+     Photos: the camera is the scoreboard
+     ========================================================================== */
+
+  function askPhoto(context) {
+    if (!isDrawn()) { toast("Draw the teams first."); return; }
+    pendingShot = context;
+    const input = $("#shotInput");
+    input.value = "";
+    input.click();
+  }
+
+  function compressPhoto(img) {
+    const max = 900;
+    const scale = Math.min(1, max / Math.max(img.width || 1, img.height || 1));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round((img.width || 1) * scale));
+    canvas.height = Math.max(1, Math.round((img.height || 1) * scale));
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.62);
+  }
+
+  function takeShot(file) {
+    const context = pendingShot;
+    pendingShot = null;
+    if (!file || !context) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const src = compressPhoto(img);
+        const record = recordPhoto(context.kind, {
+          pub: context.pub, team: context.team, by: context.by, item: context.item
+        });
+        attachSrc(record, src);
+        afterShot(context);
+      };
+      img.onerror = () => toast("That photo did not open. Try again.");
+      img.src = String(reader.result);
+    };
+    reader.onerror = () => toast("Could not read that photo. Try again.");
+    reader.readAsDataURL(file);
+  }
+
+  function afterShot(context) {
+    renderChrome(true);
+    if ($("#view-pub").classList.contains("is-active")) renderPub();
+    renderHow();
+    if (!$("#boardOverlay").hidden) renderBoard();
+    const team = state.teams.filter((t) => t.id === (context.team || context.by))[0];
+    const label = context.kind === "list" ? "Photo list" : context.kind === "broke" ? "Rule broken" : "In the bag";
+    const worth = { pub: POINTS.pub, challenge: POINTS.challenge, list: POINTS.photo, shot: POINTS.shot, broke: POINTS.broken }[context.kind] || 0;
+    toast(label + (team ? " · " + team.name : "") + " · +" + worth);
+  }
+
+  /* ==========================================================================
+     Wiring
+     ========================================================================== */
+
+  function addPlayer() {
+    const input = $("#playerName");
+    const name = ((input && input.value) || "").trim().slice(0, 24);
+    if (!name) { toast("A name first."); return; }
+    if (state.players.length >= 12) { toast("Twelve is the limit. That is already a party."); return; }
+    const answers = randomAnswers();
+    state.players.push({ id: uid(), name: name, answers: answers, persona: buildPersona(name, answers) });
+    save();
+    renderHow();
+    const again = $("#playerName");
+    if (again) again.focus();
+    toast(name + " is on the list.");
+  }
+
+  function randomAnswers() {
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    return {
+      beers: pick([0, 1, 3, 5, 8]),
+      whiskey: pick(["single", "blend", "bourbon", "irish", "any", "none"]),
+      smoke: pick(["yes", "only", "no"]),
+      beer: pick(["lager", "stout", "IPA", "cider", "pale ale"]),
+      drink: pick(["whiskey", "rum", "gin", "vodka", "beer"])
+    };
+  }
+
+  function removePlayer(id) {
+    if (isDrawn()) { toast("Teams are drawn. Start over to change the players."); return; }
+    state.players = state.players.filter((p) => p.id !== id);
+    save();
+    renderHow();
+  }
+
+  function resetNight() {
+    confirmDialog("Start over?", "This clears the players, the teams, the photos and every point on this phone.", "Clear it all").then((yes) => {
+      if (!yes) return;
+      state = blank();
+      state.rules = drawRules();
+      save();
+      lastPoints = {};
+      renderAll();
+      setView("how");
+      toast("Clean card. Add the first player.");
+    });
+  }
+
+  document.addEventListener("click", (event) => {
+    const target = event.target;
+    const hit = (attr) => target.closest("[" + attr + "]");
+
+    const tab = hit("data-view");
+    if (tab && tab.dataset.view) { setView(tab.dataset.view); return; }
+
+    if (hit("data-add-player")) { addPlayer(); return; }
+
+    const rm = hit("data-remove-player");
+    if (rm) { event.stopPropagation(); removePlayer(rm.dataset.removePlayer); return; }
+
+    const card = hit("data-show-card");
+    if (card) {
+      const player = playerById(card.dataset.showCard);
+      if (player) showFaceCard(player);
+      return;
+    }
+
+    const size = hit("data-size");
+    if (size) {
+      state.teamSize = Number(size.dataset.size) === 3 ? 3 : 2;
+      save();
+      renderHow();
+      return;
+    }
+
+    if (hit("data-draw")) {
+      if (buildTeams()) { renderAll(); toast("Teams drawn. " + state.teams.length + " of them."); }
+      return;
+    }
+
+    if (hit("data-start")) {
+      if (!isDrawn()) { toast("Draw the teams first."); return; }
+      pubIndex = state.hole;
+      setView("map");
+      toast("First stop: " + PUBS[0].name);
+      return;
+    }
+
+    if (hit("data-open-map")) {
+      if (isComplete()) { pubIndex = 0; renderPub(); setView("pub"); }
+      else setView("map");
+      return;
+    }
+
+    if (hit("data-reset")) { resetNight(); return; }
+
+    const capture = hit("data-capture");
+    if (capture) {
+      const d = capture.dataset;
+      askPhoto({
+        kind: d.capture,
+        pub: d.pub != null ? Number(d.pub) : undefined,
+        team: d.team || undefined,
+        by: d.by || undefined,
+        item: d.item != null ? Number(d.item) : undefined
+      });
+      return;
+    }
+
+    const teamChip = hit("data-team");
+    if (teamChip && !hit("data-capture")) {
+      renderBoard();
+      $("#boardOverlay").hidden = false;
+      return;
+    }
+
+    if (hit("data-next")) { nextStop(); return; }
+    if (hit("data-back")) { setView("map"); return; }
   });
-  $("#quizClose").addEventListener("click", () => { $("#quizOverlay").hidden = true; });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && event.target && event.target.id === "playerName") {
+      event.preventDefault();
+      addPlayer();
+    }
+  });
+
+  document.addEventListener("click", (event) => {
+    if (event.target.closest("#saveScore")) {
+      const canvas = $("#scoreCanvas");
+      if (canvas) saveImage("score", canvas, "laitumkhrah-night.png");
+    }
+  });
+
+  $("#mapCanvas").addEventListener("pointerdown", (event) => {
+    const cv = $("#mapCanvas");
+    const rect = cv.getBoundingClientRect();
+    const wx = (event.clientX - rect.left - rect.width / 2) / cam.z + cam.x;
+    const wy = (event.clientY - rect.top - rect.height / 2) / cam.z + cam.y;
+    let best = -1;
+    let bestD = 1e9;
+    NODES.forEach((node, i) => {
+      const d = Math.hypot(node.x - wx, node.y - wy);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    if (best < 0 || bestD > 52) return;
+    if (best > state.hole) { toast("That pub is further down the route."); return; }
+    openPub(best);
+  });
+
+  $("#shotInput").addEventListener("change", (event) => {
+    const file = event.target.files && event.target.files[0];
+    takeShot(file);
+  });
+
+  $("#mapBoardBtn").addEventListener("click", () => { renderBoard(); $("#boardOverlay").hidden = false; });
+  $("#boardClose").addEventListener("click", () => { $("#boardOverlay").hidden = true; });
+  $("#photoBtn").addEventListener("click", () => { drawPhotoFrame(); $("#photoOverlay").hidden = false; });
+  $("#photoClose").addEventListener("click", () => { $("#photoOverlay").hidden = true; });
+
+  /* ---- card + photo overlays (kept from the first build) ---- */
 
   $("#saveCard").addEventListener("click", () => {
     if (!cardPlayer) { toast("Open a card first."); return; }
     saveImage("card", $("#faceCanvas"), "laitumkhrah-" + slug(cardPlayer.persona.nick) + ".png");
   });
   $("#cardDone").addEventListener("click", () => { $("#cardOverlay").hidden = true; });
-
-  document.addEventListener("click", (event) => {
-    const card = event.target.closest('[data-action="show-card"]');
-    if (!card) return;
-    const player = playerById(card.dataset.player);
-    if (player) showFaceCard(player);
-  });
-
-  $("#drawClose").addEventListener("click", () => { $("#drawOverlay").hidden = true; });
-  $("#drawBtn").addEventListener("click", runDraw);
-  $("#drawLock").addEventListener("click", lockDraw);
-  $$("#sizeSeg button").forEach((button) => {
-    button.addEventListener("click", () => {
-      drawSize = Number(button.dataset.size);
-      $$("#sizeSeg button").forEach((b) => b.classList.toggle("is-active", b === button));
-      if (drawnTeams) {
-        drawnTeams = null;
-        $("#drawStage").innerHTML = "";
-        $("#drawLock").hidden = true;
-        $("#drawBtn").textContent = "Open it";
-      }
-      refreshDraw();
-    });
-  });
 
   $("#photoInput").addEventListener("change", (event) => {
     const file = event.target.files && event.target.files[0];
@@ -2103,7 +1791,7 @@
     saveImage("photo", $("#photoCanvas"), "laitumkhrah-open-" + photoFormat + ".png");
   });
 
-  window.refreshPhotoFrame = drawPhotoFrame;
+  /* ---- boot ---- */
 
   drawPhotoFrame();
   renderAll();
@@ -2111,7 +1799,8 @@
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => {
       drawPhotoFrame();
-      if ($("#view-map").classList.contains("is-active")) drawMap();
+      renderHow();
+      if ($("#view-map").classList.contains("is-active")) startMap();
     });
   }
 })();
