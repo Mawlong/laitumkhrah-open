@@ -259,6 +259,18 @@
     return round1(pts);
   }
   function barsDone(d, teamId) { return d.exits.filter((e) => e.team === teamId).length; }
+
+  /* the bar a team is on: a shot bar stays open until the shot is logged or skipped */
+  function barIndexFor(d, teamId) {
+    for (let k = 0; k < BARS.length; k++) {
+      if (!d.exits.some((e) => e.team === teamId && e.bar === k)) return k;
+      if (BARS[k].shot) {
+        const shot = d.shots.some((x) => x.team === teamId && x.bar === k);
+        if (!shot && !d.skips[teamId + ":" + k]) return k;
+      }
+    }
+    return BARS.length;
+  }
   function drinkFor(teamId, bar) {
     const b = BARS[bar];
     if (!b) return "";
@@ -394,7 +406,7 @@
 
   function viewTeam() {
     const t = S.myTeam;
-    const bar = Math.min(barsDone(D, t.id), BARS.length);
+    const bar = barIndexFor(D, t.id);
     const names = t.members.map((p) => playerName(D, p)).join(", ");
     if (bar >= BARS.length) {
       return '<div class="screen">' +
@@ -423,7 +435,7 @@
 
   function viewBar() {
     const t = S.myTeam;
-    const bar = Math.min(barsDone(D, t.id), BARS.length);
+    const bar = barIndexFor(D, t.id);
     if (bar >= BARS.length) return viewTeam();
     const b = BARS[bar];
     const teamId = t.id;
@@ -670,7 +682,7 @@
       if (name === "nextBar") { S.view = "bar"; S.unlockDraft = ""; await pull(true); return; }
       if (name === "unlock") {
         const t = S.myTeam;
-        const bar = barsDone(D, t.id);
+        const bar = barIndexFor(D, t.id);
         const want = lettersFor(S.room, t.id, bar, t.members.length).join("");
         const got = (S.unlockDraft || "").trim().toUpperCase().replace(/[^A-Z]/g, "");
         if (got !== want) { S.error = "That is not the code. Ask your team again."; return paint(); }
@@ -680,7 +692,7 @@
       }
       if (name === "photo") {
         const t = S.myTeam;
-        const bar = barsDone(D, t.id);
+        const bar = barIndexFor(D, t.id);
         S.pending = { bar: bar, kind: data.kind };
         const input = document.getElementById("shotFile");
         if (input) input.click();
@@ -688,7 +700,7 @@
       }
       if (name === "skipShot") {
         const t = S.myTeam;
-        await push({ e: "shot_skip", team: t.id, bar: barsDone(D, t.id), by: S.me.p });
+        await push({ e: "shot_skip", team: t.id, bar: barIndexFor(D, t.id), by: S.me.p });
         return;
       }
       if (name === "panel") { S.panel = data.panel; S.targetTeam = null; return paint(); }
