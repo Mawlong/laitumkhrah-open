@@ -1087,7 +1087,7 @@ const drawRules = DATA.drawRules;
         '<button class="btn ghost small" type="button" data-add-player>Add</button></div>' +
         '<div class="player-list" id="playerList"></div>');
       html.push('<button class="btn primary play" type="button" data-draw' +
-        (state.players.length < 4 ? " disabled" : "") + ">Draw the teams</button>");
+        (DATA.getNight().players.length < 4 ? " disabled" : "") + ">Draw the teams</button>");
     }
 
     html.push('<div class="chip-row">' +
