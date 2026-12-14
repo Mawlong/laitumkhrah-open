@@ -192,12 +192,18 @@
     me: null,
     rows: [],
     joinCode: "",
+    nameDraft: "",
+    nameMode: "create",
+    travel: null,
+    beatTarget: null,
+    nick: null,
     busy: false,
     error: "",
     started: false,
     myTeam: null,
     pending: null,       // {bar, kind} waiting on the camera
     sizeDraft: 2,
+    rules: null,         // null = not decided yet, true = showing
     extraTeam: null,
     unlockDraft: "",
     panel: null,         // 'penalty' | 'bonus'
@@ -261,7 +267,7 @@
       if (ev.e === "host" && ev.p) d.host = ev.p;
       if (ev.e === "end") d.ended = true;
       if (ev.e === "player") {
-        if (!seen[ev.p]) { seen[ev.p] = true; d.players.push({ p: ev.p, n: ev.n }); }
+        if (!seen[ev.p]) { seen[ev.p] = true; d.players.push({ p: ev.p, n: ev.n, nick: ev.nick || null }); }
       }
       if (ev.e === "leave" && ev.p) { d.gone[ev.p] = true; }
       if (ev.e === "settings") d.size = ev.size;
@@ -421,11 +427,22 @@
       '</div>';
   }
 
+  function viewName() {
+    return '<div class="screen">' +
+      '<div class="top"><h2>Your name</h2></div>' +
+      '<p class="dim">This is how the rest of the room sees you.</p>' +
+      '<input id="nameInput" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="18" placeholder="' + esc(uniqueNick([])) + '" value="' + esc(S.nameDraft) + '">' +
+      '<button class="primary" data-act="doCreate">Create the room</button>' +
+      '<button class="quiet" data-act="back">Back</button>' +
+      '</div>';
+  }
+
   function viewJoin() {
     return '<div class="screen">' +
       '<div class="top"><h2>Join a room</h2></div>' +
-      '<p class="dim">Type the code the host read out.</p>' +
+      '<p class="dim">Type the code the host read out, and your name.</p>' +
       '<input id="codeInput" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="5" placeholder="5-letter code" value="' + esc(S.joinCode) + '">' +
+      '<input id="nameInput" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="18" placeholder="Your name" value="' + esc(S.nameDraft) + '">' +
       '<button class="primary" data-act="join">Join the room</button>' +
       '<button class="quiet" data-act="back">Back</button>' +
       '</div>';
@@ -436,6 +453,7 @@
     const players = D.players;
     const rows = players.map((p) =>
       '<div class="row"><span class="name">' + esc(p.n) + (p.p === S.me.p ? ' <span class="label">you</span>' : '') +
+      (p.nick ? ' <span class="nick">' + esc(p.nick) + '</span>' : '') +
       (p.p === D.host ? ' <span class="pill">host</span>' : '') + '</span></div>'
     ).join("");
     const sizeBtns = [2, 3, 4, 5].map((n) =>
@@ -512,15 +530,22 @@
 
   function viewBeat() {
     const b = S.beat;
-    return '<div class="screen">' +
-      '<div class="card in">' +
+    const done = '<div class="card in">' +
       '<div class="label pine">Done</div>' +
       '<p class="barname">' + esc(b.name) + '</p>' +
       '<p class="drink">' + b.line + '</p>' +
-      '</div>' +
-      (b.next ? '<p class="small" style="margin:2px 0 0">Next: ' + esc(b.next) + '</p>' : '') +
-      nav("map") +
       '</div>';
+    if (b.phase === 1) {
+      /* hold: the stop you just closed, then three dots while it builds */
+      return '<div class="screen beat">' + done +
+        '<div class="holddots"><i></i><i></i><i></i></div>' +
+        nav("map") +
+        '</div>';
+    }
+    const landed = b.end
+      ? '<p class="nextkicker">That was the last one</p><p class="nextname">The night is over 🎄</p>'
+      : '<p class="nextkicker">' + (b.same ? 'Still to come' : 'Next stop') + '</p><p class="nextname">' + esc(b.next) + '</p>';
+    return '<div class="screen beat">' + done + '<div class="nextland">' + landed + '</div>' + nav("map") + '</div>';
   }
 
   function viewBar() {
@@ -564,15 +589,13 @@
           slots += '<span class="slot' + (c ? "" : " empty") + '">' + (c || "·") + '</span>';
         }
       }
+      const full = draft.length >= letters.length - 1;
       body =
-        '<div class="card">' +
-        '<div class="label">Locked</div>' +
-        '<p class="small">Your letter is in. Type the rest, in order.</p>' +
-        '<div class="slots" data-act="codeArea" style="--tc:' + teamColour(t) + '">' + slots +
-        '<input id="unlockInput" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="' + letters.length + '" value="' + esc(draft) + '" aria-label="The team code">' +
+        '<p class="unlockline">To start at this bar, unlock it. Ask your teammates for their letter.</p>' +
+        '<div class="slots' + (full ? " full" : "") + '" data-act="codeArea" style="--tc:' + teamColour(t) + '">' + slots +
+        '<input id="unlockInput" inputmode="text" enterkeyhint="done" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="' + letters.length + '" value="' + esc(draft) + '" aria-label="The team code">' +
         '</div>' +
-        '</div>' +
-        '<button class="primary" data-act="unlock">Unlock ' + esc(b.name) + '</button>';
+        '<button class="primary' + (full ? " ready" : "") + '" data-act="unlock">Unlock ' + esc(b.name) + '</button>';
     } else if (!exit) {
       body =
         '<div class="card in">' +
@@ -624,9 +647,10 @@
         '<b>' + esc(r.t.name) + '</b>' + (Math.round(r.pts * 10) / 10) + '</span>';
     }).join("");
     const pins = BARS.map((b, i) => {
+      const travelling = !!S.travel;
       const isDone = i < mine;
-      const isNow = !D.ended && i === mine && mine < BARS.length;
-      const isNext = !D.ended && i === mine + 1;
+      const isNow = !D.ended && i === mine && mine < BARS.length && !travelling;
+      const isNext = !D.ended && (i === mine + 1 || (travelling && i === mine));
       const named = isDone || isNow || isNext || D.ended;
       const x = PTS[i][0], y = PTS[i][1];
       const cls = isDone ? "pin done" : isNow ? "pin now" : isNext ? "pin next" : "pin far";
@@ -641,7 +665,14 @@
     }).join("");
     const line = D.ended ? "The night is over."
       : mine >= BARS.length ? "All six stops closed 🎄"
+      : S.travel ? "On to " + esc(BARS[S.travel.to].name)
       : "Tap the lit pub to open it.";
+    const trav = S.travel
+      ? '<circle cx="0" cy="0" r="11" class="travcore" style="--fx:' + PTS[S.travel.from][0] + 'px;--fy:' + PTS[S.travel.from][1] + 'px;--tx:' + PTS[S.travel.to][0] + 'px;--ty:' + PTS[S.travel.to][1] + 'px"/>'
+      : "";
+    const openBtn = (!D.ended && !S.travel && mine < BARS.length)
+      ? '<button class="primary" data-act="goBar">Open ' + esc(BARS[mine].name) + '</button>'
+      : "";
     return '<div class="screen">' +
       '<div class="top"><h2>The route 🎄</h2></div>' +
       '<p class="small" style="margin:-8px 0 0">Room: ' + roomDone + ' of ' + BARS.length + ' stops reached</p>' +
@@ -655,14 +686,14 @@
       '<polygon points="0,150 340,20 340,96 0,226" fill="#CFE3D6" fill-opacity="0.035"/>' +
       '<polygon points="0,330 340,200 340,250 0,380" fill="#CFE3D6" fill-opacity="0.025"/>' +
       '<path d="' + route + '" fill="none" stroke="#9BD6AE" stroke-opacity="0.5" stroke-width="2" stroke-dasharray="1 7" stroke-linecap="round"/>' +
-      pins +
+      pins + trav +
       '</svg>' +
       (mine < BARS.length && !D.ended
         ? '<button class="pinhit" data-act="goBar" aria-label="Open ' + esc(BARS[mine].name) + '" style="left:' +
           (PTS[mine][0] / 340 * 100).toFixed(2) + '%;top:' + (PTS[mine][1] / 410 * 100).toFixed(2) + '%"></button>'
         : "") +
       '</div>' +
-      '<p class="small" style="margin:0;text-align:center">' + esc(line) + '</p>' +
+      openBtn || '<p class="small" style="margin:0;text-align:center">' + line + '</p>' +
       nav("map") +
       '</div>';
   }
@@ -694,6 +725,32 @@
       esc(t ? t.name : "Your team") + '</p>' +
       '<p class="small" style="text-align:center">First stop: <b>' + esc(BARS[0].name) + '</b></p>' +
       '</div>';
+  }
+
+  /* the rules, once, as the night begins */
+  const RULES = [
+    ["🍺", "+2 for every bar your team gets into."],
+    ["🥃", "+3 for a shot at a shot bar."],
+    ["🤳", "You leave each bar with a team selfie."],
+    ["🖐️", "Right hand only. Wrong hand costs points."],
+    ["🤐", "Banned: \u201cBesht\u201d, \u201cfacts\u201d, \u201cya\u201d. Each one costs points."],
+    ["📉", "Scores can go negative."],
+    ["🥴", "Last team takes a shot at the end."],
+    ["🔤", "Each of you gets a letter. The team needs all of them."]
+  ];
+
+  function viewRules() {
+    return '<div class="screen rules" style="--tc:' + teamColour(S.myTeam) + '">' +
+      '<h1 class="rules-h">The rules</h1>' +
+      '<ul class="rules-list">' + RULES.map((r) =>
+        '<li><span class="re">' + r[0] + '</span><span>' + r[1] + '</span></li>'
+      ).join("") + '</ul>' +
+      '<button class="primary" data-act="rulesGo">Let\u2019s go</button>' +
+      '</div>';
+  }
+
+  function anyProgress(d) {
+    return d.exits.length > 0 || d.shots.length > 0 || Object.keys(d.unlocks).length > 0;
   }
 
   function boardRows() {
@@ -868,14 +925,18 @@
     if (blockedAfterEnd) return paint();
     if (D.ended && name === "photo" && data.kind !== "extra") return paint();
     try {
-      if (name === "create") {
+      if (name === "create") { S.view = "name"; S.error = ""; return paint(); }
+      if (name === "doCreate") {
         const made = await createRoom();
-        S.room = made.code; S.roomId = made.roomId; S.logTeam = made.logTeam;
-        S.me = { p: uuid(), n: uniqueNick([]) };
+        S.room = made.code; S.roomId = made.roomId; S.logTeam = made.logTeam; S.rules = null;
+        const nick = uniqueNick([]);
+        const typed = (S.nameDraft || "").trim().slice(0, 18);
+        S.me = { p: uuid(), n: typed || nick };
+        S.nick = typed ? nick : null;
         saveIdentity();
         S.view = "lobby";
         await push({ e: "room", host: S.me.p, name: "The Uncs Pub Crawl 2026" });
-        await push({ e: "player", p: S.me.p, n: S.me.n });
+        await push({ e: "player", p: S.me.p, n: S.me.n, nick: S.nick });
         await push({ e: "settings", size: 2 });
         startSync();
         return;
@@ -898,14 +959,17 @@
         if (code.length < 4) { S.error = "Type the room code."; return paint(); }
         const room = await findRoom(code);
         if (!room) { S.error = "No room with that code."; return paint(); }
-        S.room = room.code; S.roomId = room.id;
+        S.room = room.code; S.roomId = room.id; S.rules = null;
         S.logTeam = await logTeamFor(room.id);
         S.rows = await fetchRows();
         D = derive();
-        S.me = { p: uuid(), n: uniqueNick(D.players) };
+        const nick = uniqueNick(D.players);
+        const typed = (S.nameDraft || "").trim().slice(0, 18);
+        S.me = { p: uuid(), n: typed || nick };
+        S.nick = typed ? nick : null;
         saveIdentity();
         S.view = "lobby";
-        await push({ e: "player", p: S.me.p, n: S.me.n });
+        await push({ e: "player", p: S.me.p, n: S.me.n, nick: S.nick });
         startSync();
         return;
       }
@@ -914,7 +978,7 @@
           try { await push({ e: "leave", p: S.me.p }); } catch (e) {}
         }
         try { localStorage.removeItem(LS); } catch (e) {}
-        S.room = null; S.roomId = null; S.logTeam = null; S.me = null; S.rows = []; S.sig = null;
+        S.room = null; S.roomId = null; S.logTeam = null; S.me = null; S.rows = []; S.sig = null; S.rules = null; S.sawStart = false;
         S.view = "land"; S.panel = null; S.unlockDraft = "";
         return paint();
       }
@@ -938,6 +1002,11 @@
         S.view = "map";
         await push({ e: "start", teams: teams });
         return;
+      }
+      if (name === "rulesGo") {
+        S.rules = false;
+        try { localStorage.setItem(LS + "-rules-" + S.room, "1"); } catch (e) {}
+        return paint();
       }
       if (name === "tab") { S.view = data.view; S.panel = null; S.targetTeam = null; return paint(); }
       if (name === "goBar") { S.view = "bar"; return paint(); }
@@ -1057,17 +1126,41 @@
   }
 
   /* one short beat after a bar closes, then it moves on by itself */
-  function showBeat(bar, line) {
-    const next = BARS[bar + 1];
-    S.beat = { name: BARS[bar].name, line: line, next: next ? next.name : null };
+  async function showBeat(bar, line) {
+    clearTimeout(S.beatTimer); clearTimeout(S.beatTimer2); clearTimeout(S.beatTimer3);
+    try { await pull(true); } catch (e) {}
+    const t = S.myTeam;
+    const dest = t ? barIndexFor(D, t.id) : bar + 1;
+    const moved = dest > bar && dest < BARS.length;
+    const end = !moved && bar >= BARS.length - 1;
+    S.beatTarget = moved ? dest : null;
+    S.beat = {
+      name: BARS[bar].name, line: line, phase: 1,
+      next: BARS[dest] ? BARS[dest].name : null,
+      same: !moved && !end, end: end
+    };
+    S.view = "map";
     paint();
-    clearTimeout(S.beatTimer);
-    S.beatTimer = setTimeout(function () {
+    S.beatTimer = setTimeout(function () { if (S.beat) { S.beat.phase = 2; paint(); } }, 900);
+    S.beatTimer2 = setTimeout(function () {
       S.beat = null;
       S.unlockDraft = "";
-      S.view = "map";
-      paint();
-    }, 1700);
+      if (S.beatTarget != null) {
+        /* the marker walks the route on its own, then the stop is live */
+        S.travel = { from: bar, to: S.beatTarget };
+        S.view = "map";
+        paint();
+        S.beatTimer3 = setTimeout(function () {
+          S.travel = null;
+          if (S.myTeam && !D.ended) S.view = "bar";
+          paint();
+        }, 1250);
+      } else {
+        S.view = end ? "board" : "bar";
+        paint();
+      }
+      S.beatTarget = null;
+    }, 2200);
   }
 
   /* ---------------- paint ---------------- */
@@ -1086,6 +1179,17 @@
       app.innerHTML = viewReady();
       return;
     }
+    if (D.started && S.rules === null) {
+      /* once per phone per room, and never mid-night for a phone that joins or reloads */
+      let seen = false;
+      try { seen = localStorage.getItem(LS + "-rules-" + S.room) === "1"; } catch (e) {}
+      S.rules = (!seen && !anyProgress(D)) ? true : false;
+    }
+    if (S.rules) {
+      document.body.classList.remove("in-room");
+      app.innerHTML = viewRules();
+      return;
+    }
     if (S.reveal) {
       document.body.classList.remove("in-room");
       app.innerHTML = viewReveal();
@@ -1098,6 +1202,7 @@
     if (!D.started && S.view === "map") S.view = "lobby";
     if (D.started && S.view === "lobby") S.view = "map";
     if (S.view === "join") html = viewJoin();
+    else if (S.view === "name") html = viewName();
     else if (!S.me || S.view === "land") html = viewLand();
     else if (!D.started) html = viewLobby();
     else if (S.view === "map") html = viewMap();
@@ -1168,12 +1273,14 @@
   app.addEventListener("input", (ev) => {
     const t = ev.target;
     if (t.id === "codeInput") S.joinCode = t.value.toUpperCase();
+    if (t.id === "nameInput") S.nameDraft = t.value.slice(0, 18);
     if (t.id === "unlockInput") { S.unlockDraft = t.value.toUpperCase(); paintSlots(); }
   });
 
   app.addEventListener("keydown", (ev) => {
     if (ev.key !== "Enter") return;
     if (ev.target.id === "codeInput") { ev.preventDefault(); act("join"); }
+    if (ev.target.id === "nameInput") { ev.preventDefault(); act(S.view === "name" ? "doCreate" : "join"); }
     if (ev.target.id === "unlockInput") { ev.preventDefault(); act("unlock"); }
   });
 
