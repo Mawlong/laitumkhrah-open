@@ -14,15 +14,21 @@
   };
 
   /* ---- the seven bars, in walking order. Shot bars serve everyone the same. ---- */
+  /* Ryan's Bar is a house, not a venue: it opens and closes the loop, scores
+     like any stop, and its drink is whatever the player picks. */
+  const RYANS = { name: "Ryan's Bar", choice: true };
   const BARS = [
-    { name: "Ryan's Bar", drink: ["Bottled beer", "Rum and coke", "Whiskey", "Gin and tonic", "Lager"] },
+    RYANS,
     { name: "The Pitch", drink: ["Bottled beer", "Cider", "Gin and tonic", "Rum and coke", "Whiskey sour"] },
     { name: "Poinisuk", drink: ["Whiskey", "Vodka", "Rum", "Gin", "Tequila"] },
     { name: "Rooftop Bar", drink: ["Craft beer", "Pale ale", "Stout", "Lager", "Wheat beer", "IPA"] },
     { name: "Fusion Bar", shot: true, drink: ["One shot of tequila"] },
     { name: "Stairway 61", drink: ["Rum and coke", "Whiskey and coke", "Vodka cranberry", "Gin and tonic", "Lager"] },
-    { name: "Roma", shot: true, drink: ["One shot of whiskey"] }
+    { name: "Roma", shot: true, drink: ["One shot of whiskey"] },
+    RYANS
   ];
+  /* the one value that sets the length of the night: every count reads this */
+  const STOPS = BARS.length; /* the night reads this */
 
   const SCORE = { bar: 2, shot: 3, hand: 1, phrase: 1, letter: 2 };
 
@@ -325,7 +331,7 @@
 
   /* the bar a team is on: a shot bar stays open until the shot is logged or skipped */
   function barIndexFor(d, teamId) {
-    for (let k = 0; k < BARS.length; k++) {
+    for (let k = 0; k < STOPS; k++) {
       const exited = d.exits.some((e) => e.team === teamId && e.bar === k);
       /* a shot bar holds the team until the shot is logged or skipped,
          even after the selfie, so the shot can never be walked past */
@@ -335,11 +341,12 @@
       }
       if (!exited) return k;
     }
-    return BARS.length;
+    return STOPS;
   }
   function drinkFor(teamId, bar) {
     const b = BARS[bar];
     if (!b) return "";
+    if (b.choice) return "A drink of your choice";
     const d = D;
     const idx = Math.max(0, d.teams.map((t) => t.id).indexOf(teamId));
     return b.drink[idx % b.drink.length];
@@ -443,7 +450,7 @@
       '<div class="land-scrim"></div>' +
       '<div class="land-body">' +
       '<h1>The Uncs Pub Crawl 2026\u00a0🎄</h1>' +
-      '<p class="land-line">7 bars and an unforgettable night.</p>' +
+      '<p class="land-line">Eight stops and an unforgettable night.</p>' +
       '<div class="land-actions">' +
       '<button class="primary" data-act="create">Create a room</button>' +
       '<button data-act="goJoin">Join a room</button>' +
@@ -583,13 +590,13 @@
     const names = t.members.map((p) => playerName(D, p)).join(", ");
     const head =
       '<button class="backlink" data-act="tab" data-view="map">‹ The route</button>' +
-      '<p class="small" style="margin:0;letter-spacing:0.08em;text-transform:uppercase">Stop ' + Math.min(bar + 1, BARS.length) + ' of ' + BARS.length + '</p>' +
-      '<div class="top" style="margin-top:-12px"><h2>' + (bar < BARS.length ? esc(BARS[bar].name) : "The route is done 🎄") + '</h2></div>' +
+      '<p class="small" style="margin:0;letter-spacing:0.08em;text-transform:uppercase">Stop ' + Math.min(bar + 1, STOPS) + ' of ' + STOPS + '</p>' +
+      '<div class="top" style="margin-top:-12px"><h2>' + (bar < STOPS ? esc(BARS[bar].name) : "The route is done 🎄") + '</h2></div>' +
       '<p class="small" style="margin:-8px 0 0"><i class="tdot" style="--tc:' + teamColour(t) + '"></i>' +
       '<b style="color:' + teamColour(t) + '">' + esc(t.name) + '</b> · ' + esc(names) +
       ' · <b style="color:' + teamColour(t) + '">' + fmt(teamPoints(D, t.id)) + ' pts</b></p>';
 
-    if (bar >= BARS.length) {
+    if (bar >= STOPS) {
       return '<div class="screen">' + head +
         '<div class="card"><p style="margin:0;font-weight:700">Every bar done 🎄</p>' +
         '<p class="small" style="margin-top:6px">See where the points landed.</p></div>' +
@@ -671,11 +678,11 @@
   /* the progress view: every stop, what the room has closed, what is next */
   function viewMap() {
     const t = S.myTeam;
-    const mine = t ? barIndexFor(D, t.id) : BARS.length;
+    const mine = t ? barIndexFor(D, t.id) : STOPS;
     const teams = D.teams;
     const total = teams.length;
     const roomDone = BARS.filter((b, i) => teams.some((x) => D.exits.some((e) => e.team === x.id && e.bar === i))).length;
-    const PTS = [[44, 44], [262, 104], [46, 164], [268, 224], [58, 284], [238, 344], [150, 404]];
+    const PTS = [[62, 372], [42, 268], [58, 160], [150, 78], [262, 126], [292, 240], [246, 348], [62, 372]];
     const route = PTS.map((p, i) => (i ? "L" : "M") + p[0] + " " + p[1]).join(" ");
     const rows = boardRows();
     const pills = rows.map((r) => {
@@ -687,7 +694,7 @@
     const pins = BARS.map((b, i) => {
       const travelling = !!S.travel;
       const isDone = i < mine;
-      const isNow = !D.ended && i === mine && mine < BARS.length && !travelling;
+      const isNow = !D.ended && i === mine && mine < STOPS && !travelling;
       const isNext = !D.ended && (i === mine + 1 || (travelling && i === mine));
       const named = isDone || isNow || isNext || D.ended;
       const x = PTS[i][0], y = PTS[i][1];
@@ -695,20 +702,22 @@
       const r = isDone ? 9 : isNow ? 11 : isNext ? 8 : D.ended ? 7 : 4;
       const anchor = x < 120 ? "start" : x > 220 ? "end" : "middle";
       const halo = isNow ? '<circle cx="' + x + '" cy="' + y + '" r="22" class="halo"/>' : "";
+      /* the last stop sits on the first pin, so its label goes above the line */
+      const labelY = i === STOPS - 1 ? y - 16 : y + 26;
       const label = named
-        ? '<text x="' + x + '" y="' + (y + 26) + '" text-anchor="' + anchor + '" class="pinlabel' + (isNow ? " on" : "") + '">' + esc(b.name) + '</text>'
+        ? '<text x="' + x + '" y="' + labelY + '" text-anchor="' + anchor + '" class="pinlabel' + (isNow ? " on" : "") + '">' + esc(b.name) + '</text>'
         : "";
       return '<g class="' + cls + '">' + halo +
         '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" class="core"/>' + label + '</g>';
     }).join("");
     const line = D.ended ? "The night is over."
-      : mine >= BARS.length ? "Every stop closed 🎄"
+      : mine >= STOPS ? "Every stop closed 🎄"
       : S.travel ? "On to " + esc(BARS[S.travel.to].name)
       : "";
     const trav = S.travel
       ? '<circle cx="0" cy="0" r="11" class="travcore" style="--fx:' + PTS[S.travel.from][0] + 'px;--fy:' + PTS[S.travel.from][1] + 'px;--tx:' + PTS[S.travel.to][0] + 'px;--ty:' + PTS[S.travel.to][1] + 'px"/>'
       : "";
-    const openBtn = (!D.ended && !S.travel && mine < BARS.length)
+    const openBtn = (!D.ended && !S.travel && mine < STOPS)
       ? '<button class="primary" data-act="goBar">Open ' + esc(BARS[mine].name) + '</button>'
       : "";
     return '<div class="screen">' +
@@ -802,7 +811,7 @@
       '<div class="row' + (S.myTeam && r.t.id === S.myTeam.id ? " mine" : "") + '" style="--tc:' + teamColour(r.t) + '">' +
       '<i class="tdot"></i>' +
       '<span class="name">' + (i + 1) + '. ' + esc(r.t.name) +
-      '<span class="small" style="display:block;font-weight:400">' + r.bars + ' of ' + BARS.length + ' bars</span></span>' +
+      '<span class="small" style="display:block;font-weight:400">' + r.bars + ' of ' + STOPS + ' bars</span></span>' +
       '<span class="pts' + (r.pts < 0 ? ' neg' : '') + '">' + fmt(r.pts) + '</span>' +
       '</div>'
     ).join("");
@@ -846,7 +855,7 @@
       '</div>';
     const revealRows = (!D.ended && D.host === S.me.p) ? D.teams.map((t) => {
       const bar = barIndexFor(D, t.id);
-      if (bar >= BARS.length) return "";
+      if (bar >= STOPS) return "";
       const letters = lettersFor(S.room, t.id, bar, t.members.length);
       const shown = D.reveals.filter((x) => x.team === t.id && x.bar === bar).map((x) => x.i);
       const mine = t.members.indexOf(S.me.p);
@@ -1071,7 +1080,7 @@
         const t = D.teams.filter((x) => x.id === data.team)[0];
         if (!t) return paint();
         const bar = barIndexFor(D, t.id);
-        if (bar >= BARS.length) return paint();
+        if (bar >= STOPS) return paint();
         const letters = lettersFor(S.room, t.id, bar, t.members.length);
         const shown = D.reveals.filter((x) => x.team === t.id && x.bar === bar).map((x) => x.i);
         const mineIdx = t.members.indexOf(S.me.p);
@@ -1116,7 +1125,7 @@
       if (name === "photo") {
         S.reveal = null;
         const t = S.myTeam;
-        const bar = t ? Math.min(barIndexFor(D, t.id), BARS.length - 1) : 0;
+        const bar = t ? Math.min(barIndexFor(D, t.id), STOPS - 1) : 0;
         S.pending = { bar: bar, kind: data.kind };
         const input = document.getElementById("shotFile");
         if (input) input.click();
@@ -1191,7 +1200,7 @@
       const blob = await framePhoto(file, {
         bar: job.kind === "extra" ? "The Uncs" : BARS[job.bar].name,
         stop: job.bar + 1,
-        total: BARS.length
+        total: STOPS
       });
       const url = await uploadPhoto(blob);
       S.busy = false;
@@ -1218,12 +1227,12 @@
     try { await pull(true); } catch (e) {}
     const t = S.myTeam;
     const dest = t ? barIndexFor(D, t.id) : bar + 1;
-    const moved = dest > bar && dest < BARS.length;
+    const moved = dest > bar && dest < STOPS;
     /* a shot bar still owes its shot: the night cannot end before it is offered */
     const pendingShot = !!(t && BARS[bar] && BARS[bar].shot &&
       !D.shots.filter((s) => s.team === t.id && s.bar === bar)[0] &&
       !D.skips[t.id + ":" + bar]);
-    const end = !moved && bar >= BARS.length - 1 && !pendingShot;
+    const end = !moved && bar >= STOPS - 1 && !pendingShot;
     S.beatTarget = moved ? dest : null;
     S.beat = {
       name: BARS[bar].name, line: line, phase: 1,
@@ -1366,7 +1375,7 @@
         S.rows = rows;
         paint();
         const curBar = (S.myTeam && D.started) ? barIndexFor(D, S.myTeam.id) : null;
-        if (curBar != null && curBar < BARS.length && !D.ended && !S.beat && !S.beating) {
+        if (curBar != null && curBar < STOPS && !D.ended && !S.beat && !S.beating) {
           /* the teammate's phone gets the drink too, not just the exit card */
           if (!S.reveal) {
             const open = D.unlocks[S.myTeam.id + ":" + curBar];
