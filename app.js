@@ -999,7 +999,7 @@ const drawRules = DATA.drawRules;
         "</button>";
     }).join("");
     pill.hidden = false;
-    pill.textContent = isComplete() ? "Full time" : "Stop " + (currentHoleIndex() + 1) + " / " + PUBS.length;
+    pill.textContent = isComplete() ? "Full time" : (currentHoleIndex() + 1) + " / " + PUBS.length;
     $("#brandSub").textContent = isComplete() ? "Full time" : "Christmas pub crawl";
     if (animate) {
       DATA.getNight().teams.forEach((t) => {

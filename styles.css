@@ -112,7 +112,7 @@ body {
 }
 .chip:active { transform: scale(.96); }
 .chip .dot { width: 8px; height: 8px; border-radius: 3px; flex: 0 0 auto; }
-.chip .name { font-size: 12px; color: var(--dim); max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip .name { font-size: 12px; color: var(--dim); max-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chip b { font-family: var(--body); font-size: 19px; line-height: 1; font-weight: 700; }
 .chip.is-done { border-color: rgba(245, 196, 81, .55); background: rgba(245, 196, 81, .10); }
 .chip.is-done b { color: var(--gold); }
