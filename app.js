@@ -1,110 +1,108 @@
-/* The Laitumkhrah Open — a one-night Christmas pub crawl scorecard.
-   No backend. Everything, pictures included, lives in this browser's localStorage. */
 (function () {
   'use strict';
 
-  /* The old tap-to-score controls are gone from the screen. Flip this if the
-     phone ever needs to work without the camera. */
-  const TAP_SCORING = false;
+/* The Laitumkhrah Open — a one-night Christmas pub crawl scorecard.
+   No backend today. Every read and write of the night goes through the data
+   layer below, so a hosted backend or a Notion table can replace it later
+   without a screen changing. */
 
-  /* ==========================================================================
-     THE PUBS
-     The only place the route lives. Six stops in walking order. `challenge`
-     marks the two shot pubs. Edit, reorder or replace freely.
-     ========================================================================== */
+/* ==========================================================================
+   THE PUBS — the only place the route lives. Six stops in walking order.
+   `challenge` marks the two shot pubs. Edit, reorder or replace freely.
+   ========================================================================== */
 
-  const PUBS = [
-    { name: "The Pitch", short: "The Pitch", drink: "Draught beer", order: "One draught beer each", challenge: "Bottle cap", rule: "Bottle cap from across the table. Closest to the glass takes it." },
-    { name: "Poinisuk", short: "Poinisuk", drink: "Whiskey", order: "One whiskey each" },
-    { name: "The Yeastern Civilization", short: "Yeastern", drink: "Craft beer", order: "One craft beer each" },
-    { name: "Deja Vu", short: "Deja Vu", drink: "A shot", order: "One shot each", challenge: "Shot stack", rule: "Stack the empty shot glasses. Tallest tower still standing takes it." },
-    { name: "Stairway 66", short: "Stairway 66", drink: "Rum and coke", order: "One rum and coke each" },
-    { name: "Roma", short: "Roma", drink: "Wine", order: "One glass of wine each" }
-  ];
+const PUBS_SOURCE = [
+  { name: "The Pitch", short: "The Pitch", drink: "Draught beer", order: "One draught beer each", challenge: "Bottle cap", rule: "Bottle cap from across the table. Closest to the glass takes it." },
+  { name: "Poinisuk", short: "Poinisuk", drink: "Whiskey", order: "One whiskey each" },
+  { name: "The Yeastern Civilization", short: "Yeastern", drink: "Craft beer", order: "One craft beer each" },
+  { name: "Deja Vu", short: "Deja Vu", drink: "A shot", order: "One shot each", challenge: "Shot stack", rule: "Stack the empty shot glasses. Tallest tower still standing takes it." },
+  { name: "Stairway 66", short: "Stairway 66", drink: "Rum and coke", order: "One rum and coke each" },
+  { name: "Roma", short: "Roma", drink: "Wine", order: "One glass of wine each" }
+];
 
-  /* ==========================================================================
-     THE RULE POOL
-     One rule per pub, drawn fresh at the start of the night. A rule is only
-     ever revealed at the pub it was drawn for.
-     ========================================================================== */
+/* ==========================================================================
+   THE RULE POOL — one rule per pub, drawn fresh at the start of the night.
+   A rule is only ever revealed at the pub it was drawn for.
+   ========================================================================== */
 
-  const RULE_POOL = [
-    "Wrong hand: everyone drinks with the left hand only.",
-    "No first names. Nicknames only until the next pub.",
-    "No pointing. Use an elbow or a nod.",
-    "No swearing.",
-    "Everyone says Merry Christmas to the bar staff on the way in.",
-    "Glasses stay in the air between sips.",
-    "No phones on the table.",
-    "The shortest name in the team orders every round.",
-    "Glasses clink before every sip.",
-    "No elbows on the table.",
-    "Whisper until the next pub.",
-    "The last one through the door picks where everyone sits."
-  ];
+const RULE_POOL_SOURCE = [
+  "Wrong hand: everyone drinks with the left hand only.",
+  "No first names. Nicknames only until the next pub.",
+  "No pointing. Use an elbow or a nod.",
+  "No swearing.",
+  "Everyone says Merry Christmas to the bar staff on the way in.",
+  "Glasses stay in the air between sips.",
+  "No phones on the table.",
+  "The shortest name in the team orders every round.",
+  "Glasses clink before every sip.",
+  "No elbows on the table.",
+  "Whisper until the next pub.",
+  "The last one through the door picks where everyone sits."
+];
 
-  /* ==========================================================================
-     THE PHOTO LIST
-     Ten items, one point each. The whole team has to be in the frame.
-     ========================================================================== */
+/* ==========================================================================
+   THE PHOTO LIST — ten items, one point each, whole team in the frame.
+   ========================================================================== */
 
-  const PHOTOS = [
-    "The whole team in a bathroom mirror",
-    "A stranger in a Santa hat, with the team",
-    "Someone mid-song, mouth open",
-    "A photo with the bar staff",
-    "A bar with no other customers in it",
-    "The whole team on a staircase",
-    "Everyone holding the same drink",
-    "The pub's name in the frame",
-    "The team in a doorway",
-    "A stranger's dog"
-  ];
+const PHOTO_LIST_SOURCE = [
+  "The whole team in a bathroom mirror",
+  "A stranger in a Santa hat, with the team",
+  "Someone mid-song, mouth open",
+  "A photo with the bar staff",
+  "A bar with no other customers in it",
+  "The whole team on a staircase",
+  "Everyone holding the same drink",
+  "The pub's name in the frame",
+  "The team in a doorway",
+  "A stranger's dog"
+];
 
-  /* ==========================================================================
-     THE RULES OF THE GAME
-     Every point is a picture. Change the game here.
-     ========================================================================== */
+/* ==========================================================================
+   THE RULES OF THE GAME — every point is a picture.
+   ========================================================================== */
 
-  const RULES = {
-    points: { round: 2, shotChallenge: 3, break: 1, list: 1, night: 2 },
-    hero: "The photo is the score.",
-    heroEm: "One picture a point.",
-    lede: "Six pubs through Laitumkhrah, one drink at each, one rule that only shows up when you walk in. The phone comes out to take a picture, and the picture is the point.",
-    pointRows: [
-      { badge: "+2", label: "Our round", note: "One picture of the round and that pub is done.", tone: "" },
-      { badge: "+3", label: "The shot", note: "Two pubs run a shot challenge. The winner's picture.", tone: "mint" },
-      { badge: "+1", label: "Rule break", note: "Caught against the other team, credited to you.", tone: "red" },
-      { badge: "+1", label: "Photo list", note: "Ten items, whole team in frame.", tone: "violet" },
-      { badge: "+2", label: "Shot of the night", note: "One picture at the end.", tone: "" }
-    ],
-    steps: [
-      { title: "Add the players", note: "Names only. Everyone gets a card, nobody answers a quiz." },
-      { title: "Draw the teams", note: "Teams of two or three, drawn at random." },
-      { title: "Walk the map", note: "Tap the lit pub, order the drink, log a picture." },
-      { title: "Tally it at the end", note: "The night counts itself. Share the card." }
-    ],
-    mapHint: "Tap the lit pub to open it.",
-    ruleLabel: "The rule here",
-    challengeLabel: "Shot challenge"
-  };
+const RULES = {
+  points: { round: 2, shotChallenge: 3, break: 1, list: 1, night: 2 },
+  hero: "The photo is the score.",
+  heroEm: "One picture a point.",
+  lede: "Six pubs through Laitumkhrah, one drink at each, one rule that only shows up when you walk in. The phone comes out to take a picture, and the picture is the point.",
+  pointRows: [
+    { badge: "+2", label: "Our round", note: "One picture of the round and that pub is done.", tone: "" },
+    { badge: "+3", label: "The shot", note: "Two pubs run a shot challenge. The winner's picture.", tone: "mint" },
+    { badge: "+1", label: "Rule break", note: "Caught against the other team, credited to you.", tone: "red" },
+    { badge: "+1", label: "Photo list", note: "Ten items, whole team in frame.", tone: "violet" },
+    { badge: "+2", label: "Shot of the night", note: "One picture at the end.", tone: "" }
+  ],
+  steps: [
+    { title: "Add the players", note: "Names only. Everyone gets a card, nobody answers a quiz." },
+    { title: "Draw the teams", note: "Teams of two or three, drawn at random." },
+    { title: "Walk the map", note: "Tap the lit pub, order the drink, log a picture." },
+    { title: "Tally it at the end", note: "The night counts itself. Share the card." }
+  ],
+  mapHint: "Tap the lit pub to open it.",
+  ruleLabel: "The rule here",
+  challengeLabel: "Shot challenge"
+};
 
-  const POINTS = RULES.points;
+const POINTS = RULES.points;
 
-  /* ---------------------------------------------------------------------
-     State
-     photos[] is the score. Each one:
-     { id, kind, pub, team, against, item, at, src }
-     kinds: round | shot | break | list | night
-     --------------------------------------------------------------------- */
+/* ==========================================================================
+   THE DATA LAYER
+   Today: local JSON in, localStorage out. Tomorrow: swap the body of these
+   five methods for a fetch and nothing on screen has to change.
+   ========================================================================== */
 
+function createDataLayer() {
   const STORE_KEY = "laitumkhrah-open-v5";
+  const PUBS = PUBS_SOURCE;
+  const RULE_POOL = RULE_POOL_SOURCE;
+  const PHOTOS = PHOTO_LIST_SOURCE;
+
+  let state = load();
 
   function blank() {
     return { players: [], teams: [], teamSize: 2, drawn: false, photos: [], rules: [], hole: 0 };
   }
-
-  let state = load();
 
   function load() {
     try {
@@ -116,7 +114,7 @@
     }
   }
 
-  function save() {
+  function persist() {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify(state));
       return true;
@@ -137,8 +135,8 @@
     }
   }
 
-  /* Anything that does not belong to this night is dropped before it can
-     reach the scoreboard: dead teams, dead players, stops that are gone. */
+  /* Anything that does not belong to this night is dropped before it can reach
+     the scoreboard: dead teams, dead players, stops that are gone. */
   function sanitise(st) {
     st.players = (Array.isArray(st.players) ? st.players : []).filter((p) => p && p.id && p.persona);
     st.teams = (Array.isArray(st.teams) ? st.teams : []).filter((t) => t && t.id && Array.isArray(t.members));
@@ -172,9 +170,7 @@
     return shuffle(RULE_POOL.map((text, i) => i)).slice(0, PUBS.length);
   }
 
-  /* ---------------------------------------------------------------------
-     The score is a count of pictures
-     --------------------------------------------------------------------- */
+  /* ---- derived ---- */
 
   function photosFor(match) {
     return state.photos.filter((p) => Object.keys(match).every((k) => p[k] === match[k]));
@@ -242,61 +238,107 @@
     return RULE_POOL[state.rules[i]] || "";
   }
 
-  /* ---------------------------------------------------------------------
-     Recording a picture
-     --------------------------------------------------------------------- */
+  /* ---- the five things a screen may ask for ---- */
 
-  function recordPhoto(kind, opts) {
-    const existing = photoOf(kind, opts);
-    if (existing) state.photos = state.photos.filter((p) => p !== existing);
-    const record = Object.assign({ id: uid(), at: Date.now(), src: null, kind: kind }, opts || {});
-    state.photos.push(record);
-    save();
-    return record;
-  }
+  return {
+    /* reads */
+    pubs: () => PUBS.slice(),
+    rulePool: () => RULE_POOL.slice(),
+    photoList: () => PHOTOS.slice(),
+    night: () => state,
+    entries: () => state.photos.slice(),
 
-  function attachSrc(record, src) {
-    if (!record) return;
-    record.src = src;
-    save();
-  }
+    /* writes */
+    record: function (entry) {
+      const existing = photoOf(entry.kind, entry);
+      if (existing) state.photos = state.photos.filter((p) => p !== existing);
+      const record = Object.assign({ id: uid(), at: Date.now(), src: null }, entry);
+      state.photos.push(record);
+      persist();
+      return record;
+    },
+    setSrc: function (id, src) {
+      const record = state.photos.filter((p) => p.id === id)[0];
+      if (record) { record.src = src; persist(); }
+      return record || null;
+    },
+    setHole: function (i) {
+      state.hole = Math.max(0, Math.min(PUBS.length, Number(i) || 0));
+      persist();
+      return state.hole;
+    },
+    setTeamSize: function (n) {
+      state.teamSize = Number(n) === 3 ? 3 : 2;
+      persist();
+      return state.teamSize;
+    },
+    addPlayer: function (player) {
+      state.players.push(player);
+      persist();
+      return player;
+    },
+    removePlayer: function (id) {
+      state.players = state.players.filter((p) => p.id !== id);
+      persist();
+    },
+    drawTeams: function () {
+      const size = state.teamSize;
+      const pool = shuffle(state.players.slice());
+      if (pool.length < 4) return null;
+      const count = Math.max(2, Math.floor(pool.length / size));
+      const names = shuffle(TEAM_NAMES.slice()).slice(0, count);
+      const teams = names.map((name) => ({ id: uid(), name: name, members: [] }));
+      pool.forEach((player, i) => { teams[i % count].members.push(player.id); });
+      state.teams = teams;
+      state.photos = [];
+      state.hole = 0;
+      state.rules = drawRules();
+      state.drawn = true;
+      persist();
+      return teams;
+    },
+    reset: function () {
+      state = blank();
+      state.rules = drawRules();
+      persist();
+      return state;
+    },
 
-  /* ---------------------------------------------------------------------
-     Teams
-     --------------------------------------------------------------------- */
+    /* derived helpers a screen needs */
+    teamPoints: teamPoints,
+    rankedTeams: rankedTeams,
+    photoOf: photoOf,
+    photosFor: photosFor,
+    playerById: playerById,
+    teamNames: teamNames,
+    pubDone: pubDone,
+    currentHoleIndex: currentHoleIndex,
+    isComplete: isComplete,
+    isDrawn: isDrawn,
+    ruleFor: ruleFor,
+    drawRules: drawRules
+  };
+}
 
-  function buildTeams() {
-    const size = state.teamSize;
-    const pool = shuffle(state.players.slice());
-    if (pool.length < 4) {
-      toast("Four players at least. Get the others on the list first.");
-      return false;
-    }
-    const count = Math.max(2, Math.floor(pool.length / size));
-    const names = shuffle(TEAM_NAMES.slice()).slice(0, count);
-    const teams = names.map((name) => ({ id: uid(), name: name, members: [] }));
-    pool.forEach((player, i) => { teams[i % count].members.push(player.id); });
+const DATA = createDataLayer();
 
-    state.teams = teams;
-    state.photos = [];
-    state.hole = 0;
-    state.rules = drawRules();
-    state.drawn = true;
-    save();
-    return true;
-  }
+/* the static content, read once through the layer */
+const PUBS = DATA.pubs();
+const PHOTOS = DATA.photoList();
 
-  /* Kept for the day the phone goes back in the pocket. */
-  function toggleDone(teamId, hole) {
-    if (!TAP_SCORING) return false;
-    const i = Number(hole);
-    if (!Number.isInteger(i) || i < 0 || i >= PUBS.length) return false;
-    const existing = photoOf("round", { pub: i, team: teamId });
-    if (existing) state.photos = state.photos.filter((p) => p !== existing);
-    else state.photos.push({ id: uid(), at: Date.now(), kind: "round", pub: i, team: teamId, src: null });
-    save();
-    return !existing;
-  }
+/* the derived helpers, under the names the screens already use */
+const teamPoints = DATA.teamPoints;
+const rankedTeams = DATA.rankedTeams;
+const photoOf = DATA.photoOf;
+const photosFor = DATA.photosFor;
+const playerById = DATA.playerById;
+const teamNames = DATA.teamNames;
+const pubDone = DATA.pubDone;
+const currentHoleIndex = DATA.currentHoleIndex;
+const isComplete = DATA.isComplete;
+const isDrawn = DATA.isDrawn;
+const ruleFor = DATA.ruleFor;
+const drawRules = DATA.drawRules;
 
   /* ---- flavour tables ---- */
 
@@ -471,7 +513,7 @@
     const band = BEER_BANDS[answers.beers] || BEER_BANDS[3];
     const whisky = WHISKEY_BANDS[answers.whiskey] || WHISKEY_BANDS.any;
 
-    const taken = state.players.map((p) => p.persona && p.persona.nick).filter(Boolean);
+    const taken = DATA.night().players.map((p) => p.persona && p.persona.nick).filter(Boolean);
     const pool = NICKNAMES.filter((n) => taken.indexOf(n) === -1);
     const source = pool.length ? pool : NICKNAMES;
     const nick = source[seed % source.length];
@@ -935,8 +977,8 @@
       $("#brandSub").textContent = "Christmas pub crawl";
       return;
     }
-    bar.innerHTML = state.teams.map((t, i) => {
-      const pics = state.photos.filter((p) => p.team === t.id).length;
+    bar.innerHTML = DATA.night().teams.map((t, i) => {
+      const pics = DATA.entries().filter((p) => p.team === t.id).length;
       return '<button class="chip" type="button" data-team="' + t.id + '">' +
         '<span class="dot" style="background:' + teamColour(i) + '"></span>' +
         '<span class="name">' + esc(t.name) + "</span>" +
@@ -948,7 +990,7 @@
     pill.textContent = isComplete() ? "Full time" : "Stop " + (currentHoleIndex() + 1) + " / " + PUBS.length;
     $("#brandSub").textContent = isComplete() ? "Full time" : "Christmas pub crawl";
     if (animate) {
-      state.teams.forEach((t) => {
+      DATA.night().teams.forEach((t) => {
         const pts = teamPoints(t.id);
         if (lastPoints[t.id] !== undefined && lastPoints[t.id] !== pts) {
           const chip = $('[data-team="' + t.id + '"]', bar);
@@ -957,7 +999,7 @@
       });
     }
     const next = {};
-    state.teams.forEach((t) => { next[t.id] = teamPoints(t.id); });
+    DATA.night().teams.forEach((t) => { next[t.id] = teamPoints(t.id); });
     lastPoints = next;
   }
 
@@ -1001,7 +1043,7 @@
     if (!drawn) {
       html.push('<div class="card section-gap funnel-step">' +
         '<div class="funnel-head"><span class="funnel-title">1 · Add the players</span>' +
-        '<span class="funnel-title">' + state.players.length + " on the list</span></div>" +
+        '<span class="funnel-title">' + DATA.night().players.length + " on the list</span></div>" +
         '<div class="field"><input id="playerName" placeholder="Name" maxlength="24" autocomplete="off" enterkeyhint="done">' +
         '<button class="btn primary small" type="button" data-add-player>Add</button></div>' +
         '<div class="player-list" id="playerList"></div></div>');
@@ -1009,8 +1051,8 @@
       html.push('<div class="card section-gap funnel-step">' +
         '<div class="funnel-head"><span class="funnel-title">2 · Draw the teams</span></div>' +
         '<div class="seg" id="sizeSeg">' +
-        '<button class="seg-btn' + (state.teamSize === 2 ? " is-active" : "") + '" type="button" data-size="2">Teams of 2</button>' +
-        '<button class="seg-btn' + (state.teamSize === 3 ? " is-active" : "") + '" type="button" data-size="3">Teams of 3</button>' +
+        '<button class="seg-btn' + (DATA.night().teamSize === 2 ? " is-active" : "") + '" type="button" data-size="2">Teams of 2</button>' +
+        '<button class="seg-btn' + (DATA.night().teamSize === 3 ? " is-active" : "") + '" type="button" data-size="3">Teams of 3</button>' +
         "</div>" +
         '<button class="btn ghost" type="button" data-draw>Draw the teams</button></div>');
 
@@ -1020,7 +1062,7 @@
         '<div class="funnel-head"><span class="funnel-title">Night in progress</span>' +
         '<span class="funnel-title">' + (isComplete() ? "Full time" : "Stop " + (currentHoleIndex() + 1) + " of " + PUBS.length) + "</span></div>" +
         '<div class="teams-preview" style="margin-top:12px">' +
-        state.teams.map((t) =>
+        DATA.night().teams.map((t) =>
           '<div class="team-line"><b>' + esc(t.name) + "</b><span>" + esc(teamNames(t)) + "</span></div>"
         ).join("") + "</div>" +
         '<button class="btn primary" style="margin-top:14px" type="button" data-open-map>Open the map</button>' +
@@ -1047,11 +1089,11 @@
   function renderPlayerList() {
     const list = $("#playerList");
     if (!list) return;
-    if (!state.players.length) {
+    if (!DATA.night().players.length) {
       list.innerHTML = '<p class="lede" style="margin:0">Nobody yet. Add the first name.</p>';
       return;
     }
-    list.innerHTML = state.players.map((p) =>
+    list.innerHTML = DATA.night().players.map((p) =>
       '<button class="player-chip" type="button" data-show-card="' + p.id + '">' +
       '<canvas width="26" height="26" data-avatar="' + p.id + '"></canvas>' + esc(p.persona.nick) +
       '<span class="pc-x" data-remove-player="' + p.id + '" role="button" aria-label="Remove">×</span></button>'
@@ -1068,10 +1110,10 @@
     const body = $("#pubBody");
     const i = Math.min(Math.max(pubIndex, 0), PUBS.length - 1);
     const stop = PUBS[i];
-    const isNow = i === state.hole;
+    const isNow = i === DATA.night().hole;
     const firstLook = ruleShownFor !== i;
     ruleShownFor = i;
-    const missing = state.teams.filter((t) => !photoOf("round", { pub: i, team: t.id }));
+    const missing = DATA.night().teams.filter((t) => !photoOf("round", { pub: i, team: t.id }));
 
     body.innerHTML =
       '<div class="pub-hero">' +
@@ -1103,18 +1145,18 @@
     const stop = PUBS[i];
     const rows = [];
 
-    state.teams.forEach((t) => {
+    DATA.night().teams.forEach((t) => {
       rows.push('<button class="label-row" type="button" data-capture="round" data-pub="' + i + '" data-team="' + t.id + '">' +
         '<span class="lb-main">Our round</span><span class="lb-sub">' + esc(t.name) + " · the pub is done</span></button>");
     });
     if (stop.challenge) {
-      state.teams.forEach((t) => {
+      DATA.night().teams.forEach((t) => {
         rows.push('<button class="label-row shot" type="button" data-capture="shot" data-pub="' + i + '" data-team="' + t.id + '">' +
           '<span class="lb-main">The shot</span><span class="lb-sub">' + esc(t.name) + " won it · +" + POINTS.shotChallenge + "</span></button>");
       });
     }
-    state.teams.forEach((t) => {
-      const other = state.teams.filter((x) => x.id !== t.id)[0];
+    DATA.night().teams.forEach((t) => {
+      const other = DATA.night().teams.filter((x) => x.id !== t.id)[0];
       rows.push('<button class="label-row broke" type="button" data-capture="break" data-pub="' + i + '" data-team="' + t.id + '"' +
         (other ? ' data-against="' + other.id + '"' : "") + ">" +
         '<span class="lb-main">Rule break</span><span class="lb-sub">caught by ' + esc(t.name) + " · +" + POINTS.break + "</span></button>");
@@ -1130,7 +1172,7 @@
   /* ---------------- roll ---------------- */
 
   function photoThumb(p, small) {
-    const team = state.teams.filter((t) => t.id === p.team)[0];
+    const team = DATA.night().teams.filter((t) => t.id === p.team)[0];
     return '<figure class="shot' + (small ? " small" : "") + '">' +
       (p.src ? '<img src="' + p.src + '" alt="' + esc(photoLabel(p, team)) + '">' : '<div class="shot-empty">no image</div>') +
       '<figcaption>' + esc(photoLabel(p, team)) + "</figcaption></figure>";
@@ -1145,20 +1187,20 @@
     const html = [];
     html.push('<div class="roll-head"><div class="eyebrow">The roll</div>' +
       '<button class="ghost-btn" type="button" data-view="tally">Tally</button></div>');
-    html.push('<div class="tally-strip">' + state.teams.map((t, i) =>
+    html.push('<div class="tally-strip">' + DATA.night().teams.map((t, i) =>
       '<div class="tally-chip"><span class="dot" style="background:' + teamColour(i) + '"></span>' +
       '<b>' + teamPoints(t.id) + "</b><span>" + esc(t.name) + "</span></div>"
     ).join("") + "</div>");
 
     const groups = [];
     PUBS.forEach((stop, i) => {
-      const shots = state.photos.filter((p) => p.pub === i);
+      const shots = DATA.entries().filter((p) => p.pub === i);
       if (shots.length) {
         groups.push('<div class="roll-group"><div class="roll-title">' + esc(stop.short) + "</div>" +
           '<div class="shot-grid">' + shots.map((p) => photoThumb(p)).join("") + "</div></div>");
       }
     });
-    const loose = state.photos.filter((p) => p.pub == null);
+    const loose = DATA.entries().filter((p) => p.pub == null);
     if (loose.length) {
       groups.push('<div class="roll-group"><div class="roll-title">Photo list and the night</div>' +
         '<div class="shot-grid">' + loose.map((p) => photoThumb(p)).join("") + "</div></div>");
@@ -1184,7 +1226,7 @@
 
   function photoRowsHTML() {
     return PHOTOS.map((item, i) => {
-      const chips = state.teams.map((t, n) => {
+      const chips = DATA.night().teams.map((t, n) => {
         const got = !!photoOf("list", { item: i, team: t.id });
         return '<button class="ph-chip' + (got ? " is-on" : "") + '" type="button" data-capture="list" data-team="' + t.id +
           '" data-item="' + i + '" style="--tone:' + teamColour(n) + '" aria-label="' + esc(t.name + " · " + item) + '">' +
@@ -1209,14 +1251,14 @@
     body.innerHTML =
       '<div class="pub-hero"><div class="eyebrow">' + (isComplete() ? "Full time" : "So far") + "</div>" +
       "<h1>" + (tie ? "Level at the top" : esc(top.team.name) + " leads") + "</h1>" +
-      '<p class="lede">' + state.photos.length + " pictures on the roll.</p></div>" +
+      '<p class="lede">' + DATA.entries().length + " pictures on the roll.</p></div>" +
       '<div class="card section-gap"><div class="eyebrow">The count</div>' +
       '<div class="board" style="margin-top:12px">' + boardRows() + "</div></div>" +
       '<div class="card section-gap"><div class="eyebrow">The night card</div>' +
       '<canvas id="scoreCanvas" class="night-card" aria-label="The night in pictures"></canvas>' +
       '<div class="sheet-row"><button class="btn primary" id="saveScore" type="button">Save the card</button></div></div>' +
       '<div class="card section-gap"><div class="eyebrow">Shot of the night · +' + POINTS.night + "</div>" +
-      '<div class="pick-row">' + state.teams.map((t) =>
+      '<div class="pick-row">' + DATA.night().teams.map((t) =>
         '<button class="pick' + (photoOf("night", { team: t.id }) ? " is-won" : "") + '" type="button" data-capture="night" data-team="' + t.id + '">' +
         esc(t.name) + "</button>").join("") + "</div></div>" +
       '<div class="pub-actions"><button class="btn ghost" type="button" data-view="roll">Back to the roll</button>' +
@@ -1244,7 +1286,7 @@
     const cols = 3;
     const cell = 300;
     const gap = 24;
-    const rows = Math.max(1, Math.ceil(state.photos.length / cols));
+    const rows = Math.max(1, Math.ceil(DATA.entries().length / cols));
     const H = 340 + rows * (cell + 52);
     canvas.width = W;
     canvas.height = H;
@@ -1267,7 +1309,7 @@
     });
 
     const top = 340;
-    state.photos.forEach((p, i) => {
+    DATA.entries().forEach((p, i) => {
       const col = i % cols;
       const row = Math.floor(i / cols);
       const x = 60 + col * (cell + gap);
@@ -1286,7 +1328,7 @@
       } else {
         pixelText(ctx, "NO PHOTO", x + cell / 2, y + cell / 2, 11, "rgba(242,246,255,.35)");
       }
-      const team = state.teams.filter((t) => t.id === p.team)[0];
+      const team = DATA.night().teams.filter((t) => t.id === p.team)[0];
       ctx.textAlign = "left";
       ctx.font = "500 17px ui-sans-serif, -apple-system, sans-serif";
       ctx.fillStyle = "rgba(242,246,255,.7)";
@@ -1418,7 +1460,7 @@
       ctx.stroke();
     });
 
-    const here = Math.min(state.hole, PUBS.length - 1);
+    const here = Math.min(DATA.night().hole, PUBS.length - 1);
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.setLineDash([2, 14]);
@@ -1439,10 +1481,10 @@
     ctx.stroke();
 
     NODES.forEach((node, i) => {
-      const unlocked = i <= state.hole;
+      const unlocked = i <= DATA.night().hole;
       const isHere = i === currentHoleIndex() && !isComplete();
-      const isNext = i === state.hole + 1;
-      const done = pubDone(i) || (i < state.hole && unlocked);
+      const isNext = i === DATA.night().hole + 1;
+      const done = pubDone(i) || (i < DATA.night().hole && unlocked);
 
       if (unlocked || isNext) {
         ctx.beginPath();
@@ -1509,10 +1551,10 @@
   }
 
   function goToStop(index) {
-    if (index > state.hole) {
-      if (index > state.hole + 1) { toast("That pub is further down the route."); return; }
+    if (index > DATA.night().hole) {
+      if (index > DATA.night().hole + 1) { toast("That pub is further down the route."); return; }
       const from = { x: marker.x, y: marker.y };
-      state.hole = index;
+      DATA.night().hole = index;
       save();
       renderChrome(true);
       setView("map");
@@ -1560,10 +1602,11 @@
       const img = new Image();
       img.onload = () => {
         const src = compressPhoto(img);
-        const record = recordPhoto(context.kind, {
-          pub: context.pub, team: context.team, against: context.against, item: context.item
+        const record = DATA.record({
+          kind: context.kind, pub: context.pub, team: context.team,
+          against: context.against, item: context.item
         });
-        attachSrc(record, src);
+        DATA.setSrc(record.id, src);
         afterShot(context);
       };
       img.onerror = () => toast("That photo did not open. Try again.");
@@ -1578,7 +1621,7 @@
     if ($("#view-pub").classList.contains("is-active")) renderPub();
     if ($("#view-roll").classList.contains("is-active")) renderRoll();
     if ($("#view-tally").classList.contains("is-active")) renderTally();
-    const team = state.teams.filter((t) => t.id === context.team)[0];
+    const team = DATA.night().teams.filter((t) => t.id === context.team)[0];
     const worth = { round: POINTS.round, shot: POINTS.shotChallenge, break: POINTS.break, list: POINTS.list, night: POINTS.night }[context.kind] || 0;
     toast((team ? team.name : "Logged") + " · +" + worth);
   }
@@ -1591,9 +1634,9 @@
     const input = $("#playerName");
     const name = ((input && input.value) || "").trim().slice(0, 24);
     if (!name) { toast("A name first."); return; }
-    if (state.players.length >= 12) { toast("Twelve is the limit. That is already a party."); return; }
+    if (DATA.night().players.length >= 12) { toast("Twelve is the limit. That is already a party."); return; }
     const answers = randomAnswers();
-    state.players.push({ id: uid(), name: name, answers: answers, persona: buildPersona(name, answers) });
+    DATA.night().players.push({ id: uid(), name: name, answers: answers, persona: buildPersona(name, answers) });
     save();
     renderHow();
     const again = $("#playerName");
@@ -1614,7 +1657,7 @@
 
   function removePlayer(id) {
     if (isDrawn()) { toast("Teams are drawn. Start over to change the players."); return; }
-    state.players = state.players.filter((p) => p.id !== id);
+    DATA.night().players = DATA.night().players.filter((p) => p.id !== id);
     save();
     renderHow();
   }
@@ -1623,7 +1666,7 @@
     confirmDialog("Start over?", "This clears the players, the teams, the pictures and every point on this phone.", "Clear it all").then((yes) => {
       if (!yes) return;
       state = blank();
-      state.rules = drawRules();
+      DATA.night().rules = drawRules();
       save();
       lastPoints = {};
       renderAll();
@@ -1652,20 +1695,22 @@
 
     const size = hit("data-size");
     if (size) {
-      state.teamSize = Number(size.dataset.size) === 3 ? 3 : 2;
+      DATA.night().teamSize = Number(size.dataset.size) === 3 ? 3 : 2;
       save();
       renderHow();
       return;
     }
 
     if (hit("data-draw")) {
-      if (buildTeams()) { renderAll(); toast("Teams drawn. " + state.teams.length + " of them."); }
+      const drawn = DATA.drawTeams();
+      if (drawn) { renderAll(); toast("Teams drawn. " + drawn.length + " of them."); }
+      else toast("Four players at least. Get the others on the list first.");
       return;
     }
 
     if (hit("data-start")) {
       if (!isDrawn()) { toast("Draw the teams first."); return; }
-      pubIndex = state.hole;
+      pubIndex = DATA.night().hole;
       setView("map");
       toast("First stop: " + PUBS[0].name);
       return;
