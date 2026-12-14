@@ -1441,7 +1441,10 @@ const drawRules = DATA.drawRules;
        "Photo list", and you are here to tick something off */
     html.push('<div class="card" style="margin-top:14px"><div class="funnel-head">' +
       '<span class="eyebrow">The photo list</span><span class="funnel-title">+' + POINTS.list + " each</span></div>" +
-      '<p class="lede" style="margin:6px 0 12px">Whole team in frame. Tap a team to take it.</p>' +
+      '<p class="lede" style="margin:6px 0 10px">Whole team in frame. Tap a team to take it.</p>' +
+      '<div class="ph-legend">' + DATA.getNight().teams.map((t, i) =>
+        '<span><i style="background:' + teamColour(i) + '"></i>' + teamInitials(t) + " · " + esc(t.name) + "</span>"
+      ).join("") + "</div>" +
       '<div class="photo-list">' + photoRowsHTML() + "</div></div>");
 
     const groups = [];
