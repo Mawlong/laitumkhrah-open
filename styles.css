@@ -842,7 +842,7 @@ body.on-landing .land-line {
 
 /* the photo becomes an object in the scene: black falls away, the edges fade */
 body.on-landing .hero-shot {
-  position: relative; flex: 1 1 auto; min-height: 0; width: 100%; margin: 0; padding: 0;
+  position: relative; flex: 1 1 0%; min-height: 0; width: 100%; margin: 0; padding: 0;
   border-radius: 0; background: none; box-shadow: none; overflow: visible;
   display: flex; align-items: center; justify-content: center;
 }
@@ -904,7 +904,7 @@ body.stage-tight .join-card { margin-top: 0; }
   body.on-landing #main { padding: max(28px, env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px)); }
   body.on-landing #howBody { min-height: calc(100dvh - 52px); }
   body.on-landing .land { max-width: 760px; margin: 0 auto; }
-  body.on-landing .land-name { font-size: clamp(52px, 5.2vw, 76px); line-height: 1.0; margin-top: 10px; }
+  body.on-landing .land-name { font-size: clamp(40px, 4.2vw, 58px); line-height: 1.02; margin-top: 10px; max-width: none; }
   body.on-landing .land-line { font-size: 17px; margin-top: 16px; max-width: none; }
   body.on-landing .hero-shot { height: auto; }
   body.on-landing .hero-shot img { object-position: 50% 50%; }
