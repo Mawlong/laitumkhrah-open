@@ -1,26 +1,26 @@
-/* The Laitumkhrah Open — 8-bit bones, modern skin.
-   Dark, roomy, big type. Pixel art is texture and illustration, not chrome. */
+/* The Laitumkhrah Open — Christmas night. Pine, cream, holly red, gold.
+   One clear thing per screen. Nothing competes with the button. */
 
 :root {
-  --bg: #070A12;
-  --bg-2: #0B1120;
-  --card: #121A2C;
-  --card-2: #16203a;
-  --line: rgba(255, 255, 255, .08);
-  --line-strong: rgba(255, 255, 255, .16);
-  --ink: #F2F6FF;
-  --dim: #93A4C6;
-  --dim-2: #6E7E9E;
-  --gold: #F5C451;
-  --gold-deep: #C9952A;
-  --red: #E8384F;
-  --mint: #46C08A;
-  --violet: #8A6CF0;
-  --pixel: 'Press Start 2P', monospace;
-  --head: 'Pixelify Sans', ui-sans-serif, sans-serif;
+  --bg: #06180F;
+  --bg-2: #0A2418;
+  --card: #0E2A1D;
+  --card-2: #123524;
+  --line: rgba(255, 246, 233, .10);
+  --line-strong: rgba(255, 246, 233, .22);
+  --ink: #FFF7EA;
+  --dim: #B7CDBD;
+  --dim-2: #86A08F;
+  --gold: #F4C452;
+  --gold-deep: #C99A2E;
+  --red: #D84634;
+  --mint: #6FBF8E;
+  --violet: #C98A5B;
+  --pixel: ui-sans-serif, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --head: ui-sans-serif, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --body: ui-sans-serif, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --shadow: 0 18px 40px -18px rgba(0, 0, 0, .85);
-  --radius: 20px;
+  --shadow: 0 22px 50px -22px rgba(0, 0, 0, .9);
+  --radius: 24px;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -543,3 +543,102 @@ body.on-landing #main { padding-bottom: 24px; }
 .room-row { display: flex; gap: 8px; margin-top: 12px; }
 .room-row input { flex: 1; min-width: 0; letter-spacing: .18em; text-transform: uppercase; }
 .room-note { margin: 8px 0 0; font-size: 12px; color: rgba(196, 210, 238, .55); }
+
+/* ==========================================================================
+   Christmas skin
+   ========================================================================== */
+
+body {
+  background:
+    radial-gradient(90% 55% at 8% -6%, rgba(216, 70, 52, .16), transparent 62%),
+    radial-gradient(80% 50% at 100% 4%, rgba(244, 196, 82, .10), transparent 60%),
+    radial-gradient(100% 60% at 50% 110%, rgba(111, 191, 142, .12), transparent 62%),
+    var(--bg);
+}
+
+/* a quiet scatter of snow */
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image:
+    radial-gradient(1.6px 1.6px at 18% 12%, rgba(255, 247, 234, .55), transparent 100%),
+    radial-gradient(1.4px 1.4px at 72% 22%, rgba(255, 247, 234, .38), transparent 100%),
+    radial-gradient(1.8px 1.8px at 44% 68%, rgba(255, 247, 234, .30), transparent 100%),
+    radial-gradient(1.4px 1.4px at 88% 54%, rgba(255, 247, 234, .34), transparent 100%),
+    radial-gradient(1.5px 1.5px at 30% 86%, rgba(255, 247, 234, .26), transparent 100%);
+  opacity: .8;
+}
+.chrome, main, .tabs { position: relative; z-index: 1; }
+
+.chrome { background: rgba(6, 24, 15, .86); }
+
+.brand-mark {
+  border-radius: 999px;
+  background: radial-gradient(circle at 34% 30%, #F0664E, var(--red) 62%, #9E2C1E);
+  box-shadow: 0 0 0 1px rgba(244, 196, 82, .5), 0 8px 18px -8px rgba(216, 70, 52, .9);
+}
+.brand-mark::after {
+  inset: auto; top: -3px; left: 50%; width: 8px; height: 6px;
+  transform: translateX(-50%); border-radius: 2px;
+  background: linear-gradient(180deg, var(--gold), var(--gold-deep));
+}
+
+.brand-name, .h2, .hero, .land-name, .pub-hero h1 {
+  font-weight: 800; letter-spacing: -.022em;
+}
+.stop-pill, .route-n, .ph-n, .eyebrow, .room-kicker {
+  font-family: var(--body); font-weight: 700; letter-spacing: .14em;
+}
+.stop-pill { font-size: 10px; padding: 7px 10px; }
+
+/* buttons: one gold thing, everything else quiet */
+.btn.primary {
+  background: linear-gradient(180deg, #FFD979, var(--gold) 55%, var(--gold-deep));
+  color: #17301F;
+  border: 0;
+  border-radius: 18px;
+  box-shadow: 0 18px 34px -18px rgba(244, 196, 82, .85), inset 0 1px 0 rgba(255, 255, 255, .45);
+  font-weight: 800; letter-spacing: -.01em;
+}
+.btn.primary:disabled { background: rgba(255, 247, 234, .10); color: var(--dim-2); box-shadow: none; }
+.btn.ghost { border-radius: 16px; }
+.btn.quiet {
+  display: block; width: 100%; margin: 18px 0 0; padding: 12px;
+  background: none; border: 0; color: var(--dim-2);
+  font-size: 13px; font-weight: 600; letter-spacing: .02em; cursor: pointer;
+}
+
+.chip, .tally-chip, .mini-chip, .label-row, .point-row, .ph-chip, .pick {
+  border-radius: 16px;
+}
+.chip b, .tally-chip b { font-variant-numeric: tabular-nums; }
+
+.land-name { font-size: clamp(30px, 9vw, 44px); }
+.land-line { color: var(--dim); font-size: 15px; }
+
+/* the room code screen: the code and one button */
+.room-card, .join-card {
+  margin: 26px 0 8px; padding: 28px 20px 24px;
+  border-radius: 28px; text-align: center;
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(180deg, rgba(255, 247, 234, .05), rgba(255, 247, 234, .02));
+}
+.room-kicker { font-size: 11px; text-transform: uppercase; color: var(--gold); }
+.room-code {
+  margin: 10px 0 4px; font-size: clamp(44px, 15vw, 64px); font-weight: 800;
+  letter-spacing: .12em; line-height: 1; color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.room-line { margin: 0 0 22px; color: var(--dim-2); font-size: 13px; }
+.room-card .btn.primary { width: 100%; }
+
+.join-card { padding: 26px 20px; }
+.join-card input {
+  width: 100%; margin-bottom: 12px; text-align: center;
+  font-size: 28px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase;
+  padding: 16px 12px; border-radius: 18px;
+  border: 1px solid var(--line-strong); background: rgba(0, 0, 0, .28); color: var(--ink);
+}
+.join-card .btn.primary { width: 100%; }
+
+.intro-art { font-size: 64px; }
+.intro-line { font-weight: 700; letter-spacing: -.02em; }

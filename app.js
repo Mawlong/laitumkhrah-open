@@ -63,24 +63,24 @@ const PHOTO_LIST_SOURCE = [
 
 const RULES = {
   points: { round: 2, shotChallenge: 3, break: 1, list: 1, night: 2 },
-  line: "Six pubs. One photo each. The photo is the score.",
+  line: "Six pubs. One photo each.",
   steps: [
     { icon: "1", text: "Add names." },
     { icon: "2", text: "Draw teams." },
     { icon: "3", text: "Shoot each pub." }
   ],
   pointRows: [
-    { badge: "+2", label: "Our round", note: "One photo. The pub is done.", tone: "" },
-    { badge: "+3", label: "The shot", note: "Two pubs. Winner's photo.", tone: "mint" },
-    { badge: "+1", label: "Rule break", note: "Caught by you. Credited to you.", tone: "red" },
-    { badge: "+1", label: "Photo list", note: "Ten items. Whole team in frame.", tone: "violet" },
-    { badge: "+2", label: "Shot of the night", note: "One photo at the end.", tone: "" }
+    { badge: "+2", label: "Our round", note: "One photo.", tone: "" },
+    { badge: "+3", label: "The shot", note: "Winner's photo.", tone: "mint" },
+    { badge: "+1", label: "Rule break", note: "You catch it.", tone: "red" },
+    { badge: "+1", label: "Photo list", note: "Ten items.", tone: "violet" },
+    { badge: "+2", label: "Shot of the night", note: "One photo, at the end.", tone: "" }
   ],
   prose: [
-    "Names only. No quiz.",
-    "Teams of two or three, drawn at random.",
-    "One rule per pub. Revealed on arrival.",
-    "Every point is a picture."
+    "Names only.",
+    "Teams drawn at random.",
+    "One rule per pub.",
+    "Every point is a photo."
   ],
   mapHint: "Tap the lit pub to open it.",
   ruleLabel: "The rule here",
@@ -1216,9 +1216,9 @@ const drawRules = DATA.drawRules;
   let introStep = 0;
 
   const INTRO = [
-    { art: "◍ ◍ ◍", line: "Six pubs. One drink at each." },
-    { art: "✦", line: "Every pub hides a rule. You learn it inside." },
-    { art: "◉", line: "Every point is a photo. The phone is the camera." }
+    { art: "6", line: "Six pubs. One drink each." },
+    { art: "✦", line: "Each pub hides a rule." },
+    { art: "◉", line: "Every point is a photo." }
   ];
 
   function renderIntro() {
@@ -1276,14 +1276,20 @@ const drawRules = DATA.drawRules;
         '<div class="player-list" id="playerList"></div>');
       html.push('<button class="btn primary play" type="button" data-draw' +
         (DATA.getNight().players.length < 4 ? " disabled" : "") + ">Draw the teams</button>");
-      html.push('<div class="room-row">' +
+      html.push('<button class="btn quiet" type="button" data-join-link>I have a code</button>');
+    } else if (howStage === "join") {
+      html.push('<div class="join-card">' +
         '<input id="roomCode" placeholder="Room code" maxlength="6" autocomplete="off" autocapitalize="characters" enterkeyhint="go">' +
-        '<button class="btn ghost small" type="button" data-join>Join</button></div>' +
-        '<p class="room-note">' + (DATA.getRoom()
-          ? "Room " + esc(DATA.getRoom()) + " · share the code"
-          : "Leave it empty and it makes a room for you.") + "</p>");
+        '<button class="btn primary play" type="button" data-join>Join</button></div>');
+    } else if (howStage === "room") {
+      html.push('<div class="room-card">' +
+        '<div class="room-kicker">Room code</div>' +
+        '<div class="room-code">' + esc(DATA.getRoom() || "—") + "</div>" +
+        '<p class="room-line">Everyone else types this in.</p>' +
+        '<button class="btn primary play" type="button" data-continue>Start the crawl</button></div>');
     }
 
+    if (howStage !== "room" && howStage !== "join") {
     html.push('<div class="chip-row">' +
       '<span class="mini-chip"><b>' + PUBS.length + "</b>pubs</span>" +
       '<span class="mini-chip"><b>' + challengeStops().length + "</b>shot pubs</span>" +
@@ -1302,6 +1308,7 @@ const drawRules = DATA.drawRules;
 
       '<div class="prose">' + RULES.prose.map((line) => "<p>" + esc(line) + "</p>").join("") + "</div>" +
       "</div></details>");
+    }
 
     html.push("</div>");
     body.innerHTML = html.join("");
@@ -1971,13 +1978,16 @@ const drawRules = DATA.drawRules;
     if (hit("data-play")) { introStep = 0; renderIntro(); return; }
 
     if (hit("data-add-player")) { addPlayer(); return; }
+    if (hit("data-join-link")) { howStage = "join"; renderHow(); const f = $("#roomCode"); if (f) f.focus(); return; }
     if (hit("data-join")) {
       const field = $("#roomCode");
       const code = DATA.joinRoom(field ? field.value : "");
+      howStage = "room";
       renderHow();
       toast("Room " + code);
       return;
     }
+    if (hit("data-continue")) { setView("map"); return; }
 
     const rm = hit("data-remove-player");
     if (rm) { event.stopPropagation(); removePlayer(rm.dataset.removePlayer); return; }
@@ -1998,7 +2008,7 @@ const drawRules = DATA.drawRules;
 
     if (hit("data-draw")) {
       const drawn = DATA.drawTeams();
-      if (drawn) { howStage = "idle"; renderAll(); toast("Teams drawn. " + drawn.length + " of them."); }
+      if (drawn) { howStage = "room"; renderAll(); }
       else toast("Four players at least. Get the others on the list first.");
       return;
     }
