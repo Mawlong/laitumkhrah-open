@@ -1,15 +1,15 @@
 /* The Laitumkhrah Open — a one-night Christmas pub crawl scorecard.
-   No backend. Everything, photos included, lives in this browser's localStorage. */
+   No backend. Everything, pictures included, lives in this browser's localStorage. */
 (function () {
   'use strict';
 
-  /* The old tap-to-score controls stay in the code but off the screen. Flip
-     this to true to bring the buttons back. */
+  /* The old tap-to-score controls are gone from the screen. Flip this if the
+     phone ever needs to work without the camera. */
   const TAP_SCORING = false;
 
   /* ==========================================================================
      THE PUBS
-     The only place the route lives. Six stops, in walking order. `challenge`
+     The only place the route lives. Six stops in walking order. `challenge`
      marks the two shot pubs. Edit, reorder or replace freely.
      ========================================================================== */
 
@@ -24,8 +24,8 @@
 
   /* ==========================================================================
      THE RULE POOL
-     One rule per pub, drawn fresh at the start of the night so a second run
-     differs. A rule is only ever revealed at the pub it was drawn for.
+     One rule per pub, drawn fresh at the start of the night. A rule is only
+     ever revealed at the pub it was drawn for.
      ========================================================================== */
 
   const RULE_POOL = [
@@ -63,47 +63,45 @@
 
   /* ==========================================================================
      THE RULES OF THE GAME
-     Every point is a photo. Change the game here.
+     Every point is a picture. Change the game here.
      ========================================================================== */
 
   const RULES = {
-    points: { pub: 2, challenge: 3, photo: 1, shot: 2, broken: 1 },
+    points: { round: 2, shotChallenge: 3, break: 1, list: 1, night: 2 },
     hero: "The photo is the score.",
     heroEm: "One picture a point.",
-    lede: "Six pubs through Laitumkhrah, one drink at each, one rule that only shows up when you walk in. The phone comes out to take a picture, and the picture is the point. Nobody taps a score.",
+    lede: "Six pubs through Laitumkhrah, one drink at each, one rule that only shows up when you walk in. The phone comes out to take a picture, and the picture is the point.",
     pointRows: [
-      { badge: "+2", label: "The round at each pub", note: "One photo of the team's drinks and that pub is done.", tone: "" },
-      { badge: "+3", label: "The shot challenge", note: "Two pubs run one. The winner's photo is the three.", tone: "mint" },
-      { badge: "+1", label: "Every photo on the list", note: "Ten items, whole team in frame.", tone: "violet" },
-      { badge: "+2", label: "Shot of the night", note: "One photo at the end.", tone: "" },
-      { badge: "±1", label: "A rule broken", note: "The other team photographs it: a point to them, one off you.", tone: "red" }
+      { badge: "+2", label: "Our round", note: "One picture of the round and that pub is done.", tone: "" },
+      { badge: "+3", label: "The shot", note: "Two pubs run a shot challenge. The winner's picture.", tone: "mint" },
+      { badge: "+1", label: "Rule break", note: "Caught against the other team, credited to you.", tone: "red" },
+      { badge: "+1", label: "Photo list", note: "Ten items, whole team in frame.", tone: "violet" },
+      { badge: "+2", label: "Shot of the night", note: "One picture at the end.", tone: "" }
     ],
     steps: [
       { title: "Add the players", note: "Names only. Everyone gets a card, nobody answers a quiz." },
       { title: "Draw the teams", note: "Teams of two or three, drawn at random." },
-      { title: "Walk the map", note: "The map is the route. Tap the lit pub, order, take the photo." }
+      { title: "Walk the map", note: "Tap the lit pub, order the drink, log a picture." },
+      { title: "Tally it at the end", note: "The night counts itself. Share the card." }
     ],
     mapHint: "Tap the lit pub to open it.",
-    challengeLabel: "Shot challenge",
     ruleLabel: "The rule here",
-    capture: "Take the photo"
+    challengeLabel: "Shot challenge"
   };
 
   const POINTS = RULES.points;
 
   /* ---------------------------------------------------------------------
      State
-     photos[] is the score. Each one: { id, kind, pub, team, by, item, at, src }
-     kinds: pub | challenge | list | shot | broke
+     photos[] is the score. Each one:
+     { id, kind, pub, team, against, item, at, src }
+     kinds: round | shot | break | list | night
      --------------------------------------------------------------------- */
 
-  const STORE_KEY = "laitumkhrah-open-v4";
+  const STORE_KEY = "laitumkhrah-open-v5";
 
   function blank() {
-    return {
-      players: [], teams: [], teamSize: 2, drawn: false,
-      photos: [], rules: [], shot: null, hole: 0
-    };
+    return { players: [], teams: [], teamSize: 2, drawn: false, photos: [], rules: [], hole: 0 };
   }
 
   let state = load();
@@ -123,35 +121,35 @@
       localStorage.setItem(STORE_KEY, JSON.stringify(state));
       return true;
     } catch (err) {
-      /* out of room: drop the oldest picture bytes, keep the record and the score */
+      /* out of room: drop the oldest picture bytes, keep every record */
       for (let i = 0; i < state.photos.length; i++) {
         if (state.photos[i].src) {
           state.photos[i].src = null;
           try {
             localStorage.setItem(STORE_KEY, JSON.stringify(state));
-            toast("Storage is full. The oldest pictures are gone, the scores are not.");
+            toast("Storage is full. The oldest pictures are gone, the points are not.");
             return true;
           } catch (err2) { /* keep trying */ }
         }
       }
-      toast("Storage is full. The scores are safe, the pictures may not be.");
+      toast("Storage is full. The points are safe, the pictures may not be.");
       return false;
     }
   }
 
-  /* Anything in here that does not belong to this night is dropped before it
-     can reach the scoreboard: dead teams, dead players, stops that are gone. */
+  /* Anything that does not belong to this night is dropped before it can
+     reach the scoreboard: dead teams, dead players, stops that are gone. */
   function sanitise(st) {
     st.players = (Array.isArray(st.players) ? st.players : []).filter((p) => p && p.id && p.persona);
     st.teams = (Array.isArray(st.teams) ? st.teams : []).filter((t) => t && t.id && Array.isArray(t.members));
     const live = {};
     st.teams.forEach((t) => { live[t.id] = true; });
 
-    const kinds = { pub: 1, challenge: 1, list: 1, shot: 1, broke: 1 };
+    const kinds = { round: 1, shot: 1, break: 1, list: 1, night: 1 };
     st.photos = (Array.isArray(st.photos) ? st.photos : []).filter((p) => {
       if (!p || !p.id || !kinds[p.kind]) return false;
       if (p.team && !live[p.team]) return false;
-      if (p.by && !live[p.by]) return false;
+      if (p.against && !live[p.against]) p.against = null;
       if (p.pub != null && (!Number.isInteger(p.pub) || p.pub < 0 || p.pub >= PUBS.length)) return false;
       if (p.item != null && (!Number.isInteger(p.item) || p.item < 0 || p.item >= PHOTOS.length)) return false;
       return true;
@@ -163,7 +161,6 @@
       .slice(0, PUBS.length);
     if (st.rules.length !== PUBS.length) st.rules = drawRules();
 
-    if (st.shot && !live[st.shot]) st.shot = null;
     if (!Number.isInteger(st.hole) || st.hole < 0) st.hole = 0;
     if (st.hole > PUBS.length) st.hole = PUBS.length;
     st.teamSize = st.teamSize === 3 ? 3 : 2;
@@ -172,8 +169,7 @@
   }
 
   function drawRules() {
-    const pool = shuffle(RULE_POOL.map((text, i) => i));
-    return pool.slice(0, PUBS.length);
+    return shuffle(RULE_POOL.map((text, i) => i)).slice(0, PUBS.length);
   }
 
   /* ---------------------------------------------------------------------
@@ -191,38 +187,27 @@
   function teamPoints(teamId) {
     let pts = 0;
     state.photos.forEach((p) => {
-      if (p.kind === "pub" && p.team === teamId) pts += POINTS.pub;
-      if (p.kind === "challenge" && p.team === teamId) pts += POINTS.challenge;
-      if (p.kind === "list" && p.team === teamId) pts += POINTS.photo;
-      if (p.kind === "shot" && p.team === teamId) pts += POINTS.shot;
-      if (p.kind === "broke") {
-        if (p.team === teamId) pts -= POINTS.broken;
-        if (p.by === teamId) pts += POINTS.broken;
-      }
+      if (p.team !== teamId) return;
+      if (p.kind === "round") pts += POINTS.round;
+      if (p.kind === "shot") pts += POINTS.shotChallenge;
+      if (p.kind === "break") pts += POINTS.break;
+      if (p.kind === "list") pts += POINTS.list;
+      if (p.kind === "night") pts += POINTS.night;
     });
-    return Math.max(0, pts);
-  }
-
-  function pubsDone(teamId) {
-    return photosFor({ kind: "pub", team: teamId }).length;
-  }
-
-  function photosShot(teamId) {
-    return photosFor({ kind: "list", team: teamId }).length;
-  }
-
-  function challengesWon(teamId) {
-    return photosFor({ kind: "challenge", team: teamId }).length;
+    return pts;
   }
 
   function rankedTeams() {
     return state.teams
-      .map((t) => ({ team: t, points: teamPoints(t.id), pubs: pubsDone(t.id), photos: photosShot(t.id), wins: challengesWon(t.id) }))
+      .map((t) => ({
+        team: t,
+        points: teamPoints(t.id),
+        pubs: photosFor({ kind: "round", team: t.id }).length,
+        shots: photosFor({ kind: "shot", team: t.id }).length,
+        breaks: photosFor({ kind: "break", team: t.id }).length,
+        photos: photosFor({ kind: "list", team: t.id }).length
+      }))
       .sort((a, b) => (b.points - a.points) || (b.pubs - a.pubs) || a.team.name.localeCompare(b.team.name));
-  }
-
-  function teamOf(playerId) {
-    return state.teams.filter((t) => t.members.indexOf(playerId) > -1)[0] || null;
   }
 
   function playerById(id) {
@@ -238,7 +223,7 @@
 
   function pubDone(i) {
     if (!state.teams.length) return false;
-    return state.teams.every((t) => !!photoOf("pub", { pub: i, team: t.id }));
+    return state.teams.every((t) => !!photoOf("round", { pub: i, team: t.id }));
   }
 
   function currentHoleIndex() {
@@ -254,21 +239,17 @@
   }
 
   function ruleFor(i) {
-    const idx = state.rules[i];
-    return RULE_POOL[idx] || "";
+    return RULE_POOL[state.rules[i]] || "";
   }
 
   /* ---------------------------------------------------------------------
-     Photos in and out
+     Recording a picture
      --------------------------------------------------------------------- */
 
   function recordPhoto(kind, opts) {
-    const match = Object.assign({ kind: kind }, opts || {});
     const existing = photoOf(kind, opts);
-    if (existing) {
-      state.photos = state.photos.filter((p) => p !== existing);
-    }
-    const record = Object.assign({ id: uid(), at: Date.now(), src: null }, match);
+    if (existing) state.photos = state.photos.filter((p) => p !== existing);
+    const record = Object.assign({ id: uid(), at: Date.now(), src: null, kind: kind }, opts || {});
     state.photos.push(record);
     save();
     return record;
@@ -298,7 +279,6 @@
 
     state.teams = teams;
     state.photos = [];
-    state.shot = null;
     state.hole = 0;
     state.rules = drawRules();
     state.drawn = true;
@@ -306,43 +286,16 @@
     return true;
   }
 
-  /* Old tap controls, kept for the day the phone goes back in the pocket. */
+  /* Kept for the day the phone goes back in the pocket. */
   function toggleDone(teamId, hole) {
     if (!TAP_SCORING) return false;
     const i = Number(hole);
     if (!Number.isInteger(i) || i < 0 || i >= PUBS.length) return false;
-    const existing = photoOf("pub", { pub: i, team: teamId });
+    const existing = photoOf("round", { pub: i, team: teamId });
     if (existing) state.photos = state.photos.filter((p) => p !== existing);
-    else state.photos.push({ id: uid(), at: Date.now(), kind: "pub", pub: i, team: teamId, src: null });
+    else state.photos.push({ id: uid(), at: Date.now(), kind: "round", pub: i, team: teamId, src: null });
     save();
     return !existing;
-  }
-
-  function setWinner(hole, teamId) {
-    if (!TAP_SCORING) return;
-    const i = Number(hole);
-    if (!Number.isInteger(i) || i < 0 || i >= PUBS.length) return;
-    const existing = photoOf("challenge", { pub: i, team: teamId });
-    if (existing) state.photos = state.photos.filter((p) => p !== existing);
-    else state.photos.push({ id: uid(), at: Date.now(), kind: "challenge", pub: i, team: teamId, src: null });
-    save();
-  }
-
-  function togglePhoto(teamId, index) {
-    if (!TAP_SCORING) return;
-    const n = Number(index);
-    const existing = photoOf("list", { item: n, team: teamId });
-    if (existing) state.photos = state.photos.filter((p) => p !== existing);
-    else state.photos.push({ id: uid(), at: Date.now(), kind: "list", item: n, team: teamId, src: null });
-    save();
-  }
-
-  function breakRule(teamId, byTeamId) {
-    if (!TAP_SCORING) return;
-    const existing = photoOf("broke", { team: teamId });
-    if (existing) state.photos = state.photos.filter((p) => p !== existing);
-    else state.photos.push({ id: uid(), at: Date.now(), kind: "broke", team: teamId, by: byTeamId || null, src: null });
-    save();
   }
 
   /* ---- flavour tables ---- */
@@ -445,8 +398,7 @@
   function placeToast(node) {
     const vh = window.innerHeight || 640;
     const height = node.getBoundingClientRect().height || 44;
-    const tabs = document.querySelector(".tabs");
-    let need = (tabs ? tabs.offsetHeight : 64) + 12;
+    let need = 14;
     const overlay = document.querySelector(".overlay:not([hidden])");
     if (overlay) {
       const sheet = overlay.querySelector(".sheet");
@@ -944,6 +896,7 @@
   let pubIndex = 0;
   let lastPoints = {};
   let pendingShot = null;
+  let ruleShownFor = -1;
 
   function challengeStops() {
     return PUBS.filter((stop) => stop.challenge);
@@ -958,6 +911,8 @@
     $$(".tab").forEach((t) => t.classList.toggle("is-active", t.dataset.view === name));
     if (name === "map") startMap();
     else stopMap();
+    if (name === "roll") renderRoll();
+    if (name === "tally") renderTally();
     window.scrollTo({ top: 0, behavior: "auto" });
   }
 
@@ -965,6 +920,8 @@
     renderChrome(animate);
     renderHow();
     if ($("#view-pub").classList.contains("is-active")) renderPub();
+    if ($("#view-roll").classList.contains("is-active")) renderRoll();
+    if ($("#view-tally").classList.contains("is-active")) renderTally();
   }
 
   /* ---------------- chrome: score bar + stop pill ---------------- */
@@ -979,12 +936,12 @@
       return;
     }
     bar.innerHTML = state.teams.map((t, i) => {
-      const shots = state.photos.filter((p) => p.team === t.id || p.by === t.id).length;
+      const pics = state.photos.filter((p) => p.team === t.id).length;
       return '<button class="chip" type="button" data-team="' + t.id + '">' +
         '<span class="dot" style="background:' + teamColour(i) + '"></span>' +
         '<span class="name">' + esc(t.name) + "</span>" +
         '<b data-pts="' + t.id + '">' + teamPoints(t.id) + "</b>" +
-        (shots ? '<i class="chip-ph">' + shots + " pics</i>" : "") +
+        (pics ? '<i class="chip-ph">' + pics + "</i>" : "") +
         "</button>";
     }).join("");
     pill.hidden = false;
@@ -1019,8 +976,7 @@
     html.push('<div class="hero-block">' +
       '<div class="eyebrow">Laitumkhrah · Shillong · ' + PUBS.length + " pubs</div>" +
       '<h1 class="hero">' + esc(RULES.hero) + " <em>" + esc(RULES.heroEm) + "</em></h1>" +
-      '<p class="lede">' + esc(RULES.lede) + "</p>" +
-      "</div>");
+      '<p class="lede">' + esc(RULES.lede) + "</p></div>");
 
     html.push('<div class="stat-grid">' +
       statCard(PUBS.length, "pubs") +
@@ -1048,8 +1004,7 @@
         '<span class="funnel-title">' + state.players.length + " on the list</span></div>" +
         '<div class="field"><input id="playerName" placeholder="Name" maxlength="24" autocomplete="off" enterkeyhint="done">' +
         '<button class="btn primary small" type="button" data-add-player>Add</button></div>' +
-        '<div class="player-list" id="playerList"></div>' +
-        "</div>");
+        '<div class="player-list" id="playerList"></div></div>');
 
       html.push('<div class="card section-gap funnel-step">' +
         '<div class="funnel-head"><span class="funnel-title">2 · Draw the teams</span></div>' +
@@ -1057,8 +1012,7 @@
         '<button class="seg-btn' + (state.teamSize === 2 ? " is-active" : "") + '" type="button" data-size="2">Teams of 2</button>' +
         '<button class="seg-btn' + (state.teamSize === 3 ? " is-active" : "") + '" type="button" data-size="3">Teams of 3</button>' +
         "</div>" +
-        '<button class="btn ghost" type="button" data-draw>Draw the teams</button>' +
-        "</div>");
+        '<button class="btn ghost" type="button" data-draw>Draw the teams</button></div>');
 
       html.push('<div class="section-gap"><button class="btn primary" type="button" data-start disabled>Start the night</button></div>');
     } else {
@@ -1069,27 +1023,18 @@
         state.teams.map((t) =>
           '<div class="team-line"><b>' + esc(t.name) + "</b><span>" + esc(teamNames(t)) + "</span></div>"
         ).join("") + "</div>" +
-        '<button class="btn primary" style="margin-top:14px" type="button" data-open-map>' +
-        (isComplete() ? "See the night card" : "Open the map") + "</button>" +
-        '<button class="btn ghost" style="margin-top:10px" type="button" data-reset>Start over</button>' +
-        "</div>");
+        '<button class="btn primary" style="margin-top:14px" type="button" data-open-map>Open the map</button>' +
+        '<button class="btn ghost" style="margin-top:10px" type="button" data-view="roll">See the roll</button>' +
+        '<button class="btn ghost" style="margin-top:10px" type="button" data-reset>Start over</button></div>');
     }
-
-    html.push('<div class="card section-gap"><div class="funnel-head">' +
-      '<span class="eyebrow">The photo list</span>' +
-      '<span class="funnel-title">+' + POINTS.photo + " each</span></div>" +
-      '<p class="lede" style="margin:6px 0 12px">Ten shots, whole team in frame. Tap a team to take it.</p>' +
-      '<div class="photo-list">' + photoRowsHTML() + "</div></div>");
 
     html.push('<div class="card section-gap"><div class="eyebrow">The route</div>' +
       '<div class="route-list" style="margin-top:8px">' +
       PUBS.map((stop, i) => {
         const done = drawn && pubDone(i);
         return '<div class="route-row"><span class="route-n">' + (i + 1) + "</span>" +
-          '<div class="route-main"><b>' + esc(stop.name) + "</b><span>" + esc(stop.drink) +
-          (done ? " · done" : "") + "</span></div>" +
-          (stop.challenge ? '<span class="route-tag">' + esc(stop.challenge) + "</span>" : "") +
-          "</div>";
+          '<div class="route-main"><b>' + esc(stop.name) + "</b><span>" + esc(stop.drink) + (done ? " · done" : "") + "</span></div>" +
+          (stop.challenge ? '<span class="route-tag">' + esc(stop.challenge) + "</span>" : "") + "</div>";
       }).join("") + "</div></div>");
 
     body.innerHTML = html.join("");
@@ -1097,26 +1042,6 @@
     if (typed && $("#playerName")) $("#playerName").value = typed;
     const startBtn = $("[data-start]", body);
     if (startBtn) startBtn.disabled = !isDrawn();
-  }
-
-  function teamInitials(team) {
-    return team.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
-  }
-
-  function photoRowsHTML() {
-    return PHOTOS.map((item, i) => {
-      const chips = isDrawn()
-        ? state.teams.map((t, n) => {
-            const got = !!photoOf("list", { item: i, team: t.id });
-            return '<button class="ph-chip' + (got ? " is-on" : "") + '" type="button" data-capture="list" data-team="' + t.id +
-              '" data-item="' + i + '" style="--tone:' + teamColour(n) + '" aria-label="' + esc(t.name + " · " + item) + '">' +
-              teamInitials(t) + "</button>";
-          }).join("")
-        : "";
-      return '<div class="photo-row"><span class="ph-n">' + String(i + 1).padStart(2, "0") + "</span>" +
-        '<span class="ph-text">' + esc(item) + "</span>" +
-        '<span class="ph-teams">' + chips + "</span></div>";
-    }).join("");
   }
 
   function renderPlayerList() {
@@ -1128,10 +1053,8 @@
     }
     list.innerHTML = state.players.map((p) =>
       '<button class="player-chip" type="button" data-show-card="' + p.id + '">' +
-      '<canvas width="26" height="26" data-avatar="' + p.id + '"></canvas>' +
-      esc(p.persona.nick) +
-      '<span class="pc-x" data-remove-player="' + p.id + '" role="button" aria-label="Remove">×</span>' +
-      "</button>"
+      '<canvas width="26" height="26" data-avatar="' + p.id + '"></canvas>' + esc(p.persona.nick) +
+      '<span class="pc-x" data-remove-player="' + p.id + '" role="button" aria-label="Remove">×</span></button>'
     ).join("");
     $$("[data-avatar]", list).forEach((canvas) => {
       const p = playerById(canvas.dataset.avatar);
@@ -1141,42 +1064,14 @@
 
   /* ---------------- pub ---------------- */
 
-  let ruleShownFor = -1;
-
-  function shotButton(opts, label, cls) {
-    const got = photoOf(opts.kind, opts);
-    return '<button class="' + (cls || "btn ghost") + (got ? " has-shot" : "") + '" type="button" data-capture="' + opts.kind + '"' +
-      (opts.pub != null ? ' data-pub="' + opts.pub + '"' : "") +
-      (opts.team ? ' data-team="' + opts.team + '"' : "") +
-      (opts.by ? ' data-by="' + opts.by + '"' : "") +
-      (opts.item != null ? ' data-item="' + opts.item + '"' : "") + ">" +
-      (got ? "✓ " + label : label) + "</button>";
-  }
-
   function renderPub() {
     const body = $("#pubBody");
-    if (isComplete()) {
-      body.innerHTML = fullTimeHTML();
-      const canvas = $("#scoreCanvas");
-      if (canvas) { drawScoreCard(canvas); captureSaveBlob("score", canvas); }
-      return;
-    }
     const i = Math.min(Math.max(pubIndex, 0), PUBS.length - 1);
     const stop = PUBS[i];
     const isNow = i === state.hole;
     const firstLook = ruleShownFor !== i;
     ruleShownFor = i;
-
-    const rows = state.teams.map((t, n) => {
-      const got = photoOf("pub", { pub: i, team: t.id });
-      return '<button class="team-row' + (got ? " is-done" : "") + '" type="button" data-capture="pub" data-pub="' + i +
-        '" data-team="' + t.id + '"' + (isNow ? "" : " disabled") + ">" +
-        '<span class="tr-dot" style="background:' + teamColour(n) + '"></span>' +
-        '<span class="tr-copy"><b>' + esc(t.name) + "</b><span>" + esc(teamNames(t)) + "</span></span>" +
-        '<span class="tr-state">' + (got ? "✓" : "📷") + "</span></button>";
-    }).join("");
-
-    const pending = state.teams.filter((t) => !photoOf("pub", { pub: i, team: t.id })).length;
+    const missing = state.teams.filter((t) => !photoOf("round", { pub: i, team: t.id }));
 
     body.innerHTML =
       '<div class="pub-hero">' +
@@ -1184,63 +1079,150 @@
       "<h1>" + esc(stop.name) + "</h1>" +
       '<div class="pub-meta">' +
       (stop.challenge ? '<span class="route-tag">' + esc(stop.challenge) + "</span>" : "") +
-      '<span class="eyebrow">' + esc(stop.drink) + "</span>" +
-      "</div></div>" +
+      '<span class="eyebrow">' + esc(stop.drink) + "</span></div></div>" +
       '<div class="card section-gap drink-card">' +
       '<span class="drink-ico">◍</span>' +
       '<div class="drink-copy"><span>Order</span><b>' + esc(stop.order) + "</b></div></div>" +
       '<div class="card section-gap rule-card' + (firstLook ? " reveal" : "") + '">' +
       '<div class="ch-label">' + esc(RULES.ruleLabel) + "</div>" +
-      '<p class="rule-text">' + esc(ruleFor(i)) + "</p>" +
-      (isNow && isDrawn()
-        ? '<div class="break-row">' + state.teams.map((t) => {
-            const other = state.teams.filter((x) => x.id !== t.id)[0];
-            const got = photoOf("broke", { team: t.id });
-            return '<button class="break-btn' + (got ? " is-on" : "") + '" type="button" data-capture="broke" data-pub="' + i +
-              '" data-team="' + t.id + '"' + (other ? ' data-by="' + other.id + '"' : "") + ">" +
-              (got ? "✓ " : "") + esc(t.name) + " broke it</button>";
-          }).join("") + "</div>"
-        : "") +
-      "</div>" +
-      (stop.challenge
-        ? '<div class="card section-gap challenge">' +
-          '<div class="ch-label">' + esc(RULES.challengeLabel) + " · +" + POINTS.challenge + "</div>" +
-          "<p>" + esc(stop.rule) + "</p>" +
-          '<div class="pick-row">' + state.teams.map((t) =>
-            shotButton({ kind: "challenge", pub: i, team: t.id }, esc(t.name) + " won it", "pick" + (photoOf("challenge", { pub: i, team: t.id }) ? " is-won" : ""))
-          ).join("") + "</div></div>"
-        : "") +
-      '<div class="section-gap"><div class="eyebrow" style="margin-bottom:10px">The round · +' + POINTS.pub + " each</div>" +
-      '<div class="team-rows">' + rows + "</div>" +
-      (pending && isNow ? '<p class="board-note">' + pending + (pending === 1 ? " team" : " teams") + " still to photograph.</p>" : "") +
-      "</div>" +
+      '<p class="rule-text">' + esc(ruleFor(i)) + "</p></div>" +
       '<div class="pub-actions">' +
       (isNow
-        ? '<button class="btn primary" type="button" data-next>' + (i === PUBS.length - 1 ? "Finish the night" : "Next pub →") + "</button>"
-        : '<button class="btn primary" type="button" data-back>Back to the current pub</button>') +
-      '<button class="btn ghost" type="button" data-back>Back to the map</button>' +
-      "</div>";
+        ? '<button class="btn primary big" type="button" data-label-sheet>Log a picture</button>'
+        : '<button class="btn primary" type="button" data-back>Back to the map</button>') +
+      (isNow && missing.length
+        ? '<p class="board-note">' + missing.map((t) => esc(t.name)).join(" and ") + (missing.length === 1 ? " still needs" : " still need") + " a round photo.</p>"
+        : "") +
+      '<button class="btn ghost" type="button" data-back>Back to the map</button></div>';
   }
 
-  function fullTimeHTML() {
+  /* ---------------- the label sheet ---------------- */
+
+  function renderLabels() {
+    const i = Math.min(Math.max(pubIndex, 0), PUBS.length - 1);
+    const stop = PUBS[i];
+    const rows = [];
+
+    state.teams.forEach((t) => {
+      rows.push('<button class="label-row" type="button" data-capture="round" data-pub="' + i + '" data-team="' + t.id + '">' +
+        '<span class="lb-main">Our round</span><span class="lb-sub">' + esc(t.name) + " · the pub is done</span></button>");
+    });
+    if (stop.challenge) {
+      state.teams.forEach((t) => {
+        rows.push('<button class="label-row shot" type="button" data-capture="shot" data-pub="' + i + '" data-team="' + t.id + '">' +
+          '<span class="lb-main">The shot</span><span class="lb-sub">' + esc(t.name) + " won it · +" + POINTS.shotChallenge + "</span></button>");
+      });
+    }
+    state.teams.forEach((t) => {
+      const other = state.teams.filter((x) => x.id !== t.id)[0];
+      rows.push('<button class="label-row broke" type="button" data-capture="break" data-pub="' + i + '" data-team="' + t.id + '"' +
+        (other ? ' data-against="' + other.id + '"' : "") + ">" +
+        '<span class="lb-main">Rule break</span><span class="lb-sub">caught by ' + esc(t.name) + " · +" + POINTS.break + "</span></button>");
+    });
+    rows.push('<button class="label-row" type="button" data-go-roll><span class="lb-main">Photo list</span>' +
+      '<span class="lb-sub">pick an item on the roll</span></button>');
+
+    $("#labelBody").innerHTML = rows.join("");
+    $("#labelTitle").textContent = stop.short + " · what is this picture?";
+    $("#labelOverlay").hidden = false;
+  }
+
+  /* ---------------- roll ---------------- */
+
+  function photoThumb(p, small) {
+    const team = state.teams.filter((t) => t.id === p.team)[0];
+    return '<figure class="shot' + (small ? " small" : "") + '">' +
+      (p.src ? '<img src="' + p.src + '" alt="' + esc(photoLabel(p, team)) + '">' : '<div class="shot-empty">no image</div>') +
+      '<figcaption>' + esc(photoLabel(p, team)) + "</figcaption></figure>";
+  }
+
+  function renderRoll() {
+    const body = $("#rollBody");
+    if (!isDrawn()) {
+      body.innerHTML = '<p class="lede">Draw the teams first, then every picture you take lands here.</p>';
+      return;
+    }
+    const html = [];
+    html.push('<div class="roll-head"><div class="eyebrow">The roll</div>' +
+      '<button class="ghost-btn" type="button" data-view="tally">Tally</button></div>');
+    html.push('<div class="tally-strip">' + state.teams.map((t, i) =>
+      '<div class="tally-chip"><span class="dot" style="background:' + teamColour(i) + '"></span>' +
+      '<b>' + teamPoints(t.id) + "</b><span>" + esc(t.name) + "</span></div>"
+    ).join("") + "</div>");
+
+    const groups = [];
+    PUBS.forEach((stop, i) => {
+      const shots = state.photos.filter((p) => p.pub === i);
+      if (shots.length) {
+        groups.push('<div class="roll-group"><div class="roll-title">' + esc(stop.short) + "</div>" +
+          '<div class="shot-grid">' + shots.map((p) => photoThumb(p)).join("") + "</div></div>");
+      }
+    });
+    const loose = state.photos.filter((p) => p.pub == null);
+    if (loose.length) {
+      groups.push('<div class="roll-group"><div class="roll-title">Photo list and the night</div>' +
+        '<div class="shot-grid">' + loose.map((p) => photoThumb(p)).join("") + "</div></div>");
+    }
+    if (!groups.length) {
+      groups.push('<p class="lede">Nothing on the roll yet. The first picture starts it.</p>');
+    }
+    html.push(groups.join(""));
+
+    html.push('<div class="card section-gap"><div class="funnel-head">' +
+      '<span class="eyebrow">The photo list</span><span class="funnel-title">+' + POINTS.list + " each</span></div>" +
+      '<p class="lede" style="margin:6px 0 12px">Whole team in frame. Tap a team to take it.</p>' +
+      '<div class="photo-list">' + photoRowsHTML() + "</div></div>");
+
+    html.push('<div class="section-gap"><button class="btn primary" type="button" data-view="tally">See the tally</button></div>');
+
+    body.innerHTML = html.join("");
+  }
+
+  function teamInitials(team) {
+    return team.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+  }
+
+  function photoRowsHTML() {
+    return PHOTOS.map((item, i) => {
+      const chips = state.teams.map((t, n) => {
+        const got = !!photoOf("list", { item: i, team: t.id });
+        return '<button class="ph-chip' + (got ? " is-on" : "") + '" type="button" data-capture="list" data-team="' + t.id +
+          '" data-item="' + i + '" style="--tone:' + teamColour(n) + '" aria-label="' + esc(t.name + " · " + item) + '">' +
+          teamInitials(t) + "</button>";
+      }).join("");
+      return '<div class="photo-row"><span class="ph-n">' + String(i + 1).padStart(2, "0") + "</span>" +
+        '<span class="ph-text">' + esc(item) + '</span><span class="ph-teams">' + chips + "</span></div>";
+    }).join("");
+  }
+
+  /* ---------------- tally ---------------- */
+
+  function renderTally() {
+    const body = $("#tallyBody");
+    if (!isDrawn()) {
+      body.innerHTML = '<p class="lede">Nothing to tally yet.</p>';
+      return;
+    }
     const ranked = rankedTeams();
     const top = ranked[0];
     const tie = ranked.filter((r) => r.points === top.points).length > 1;
-    const shotOptions = state.teams.map((t) =>
-      shotButton({ kind: "shot", team: t.id }, esc(t.name) + " · shot of the night", "pick" + (photoOf("shot", { team: t.id }) ? " is-won" : ""))
-    ).join("");
-    return '<div class="pub-hero"><div class="eyebrow">Full time</div><h1>' +
-      (tie ? "Level at the top" : esc(top.team.name) + " takes it") + "</h1>" +
-      '<p class="lede">' + (tie ? "Same points." : esc(teamNames(top.team)) + " · " + top.points + " points") + "</p></div>" +
-      '<div class="card section-gap"><div class="eyebrow">The night card</div>' +
-      '<canvas id="scoreCanvas" class="night-card" aria-label="The night in photos"></canvas>' +
-      '<div class="sheet-row"><button class="btn primary" id="saveScore" type="button">Save the card</button></div></div>' +
-      '<div class="card section-gap"><div class="eyebrow">Final scores</div>' +
+    body.innerHTML =
+      '<div class="pub-hero"><div class="eyebrow">' + (isComplete() ? "Full time" : "So far") + "</div>" +
+      "<h1>" + (tie ? "Level at the top" : esc(top.team.name) + " leads") + "</h1>" +
+      '<p class="lede">' + state.photos.length + " pictures on the roll.</p></div>" +
+      '<div class="card section-gap"><div class="eyebrow">The count</div>' +
       '<div class="board" style="margin-top:12px">' + boardRows() + "</div></div>" +
-      '<div class="card section-gap"><div class="eyebrow">Shot of the night · +' + POINTS.shot + "</div>" +
-      '<div class="pick-row">' + shotOptions + "</div></div>" +
-      '<div class="pub-actions"><button class="btn ghost" type="button" data-back>Back to the map</button>' +
+      '<div class="card section-gap"><div class="eyebrow">The night card</div>' +
+      '<canvas id="scoreCanvas" class="night-card" aria-label="The night in pictures"></canvas>' +
+      '<div class="sheet-row"><button class="btn primary" id="saveScore" type="button">Save the card</button></div></div>' +
+      '<div class="card section-gap"><div class="eyebrow">Shot of the night · +' + POINTS.night + "</div>" +
+      '<div class="pick-row">' + state.teams.map((t) =>
+        '<button class="pick' + (photoOf("night", { team: t.id }) ? " is-won" : "") + '" type="button" data-capture="night" data-team="' + t.id + '">' +
+        esc(t.name) + "</button>").join("") + "</div></div>" +
+      '<div class="pub-actions"><button class="btn ghost" type="button" data-view="roll">Back to the roll</button>' +
       '<button class="btn ghost" type="button" data-reset>Start over</button></div>';
+    const canvas = $("#scoreCanvas");
+    if (canvas) { drawScoreCard(canvas); captureSaveBlob("score", canvas); }
   }
 
   function boardRows() {
@@ -1248,23 +1230,13 @@
       '<div class="board-row' + (i === 0 ? " is-lead" : "") + '">' +
       '<span class="rank">' + (i + 1) + "</span>" +
       '<div class="bd-copy"><b>' + esc(row.team.name) + "</b><span>" +
-      row.pubs + " of " + PUBS.length + " pubs · " + row.photos + " list photos" +
-      (row.wins ? " · " + row.wins + " challenge" + (row.wins > 1 ? "s" : "") : "") + "</span></div>" +
+      row.pubs + " pub rounds · " + row.shots + " shots · " + row.breaks + " caught · " + row.photos + " list" +
+      (photoOf("night", { team: row.team.id }) ? " · shot of the night" : "") + "</span></div>" +
       '<span class="bd-pts">' + row.points + "</span></div>"
     ).join("");
   }
 
-  function renderBoard() {
-    $("#boardBody").innerHTML = state.teams.length
-      ? '<div class="board">' + boardRows() + "</div>" +
-        '<div class="card" style="margin-top:14px"><div class="eyebrow">Shot of the night · +' + POINTS.shot + "</div>" +
-        '<div class="pick-row">' + state.teams.map((t) =>
-          shotButton({ kind: "shot", team: t.id }, esc(t.name), "pick" + (photoOf("shot", { team: t.id }) ? " is-won" : ""))
-        ).join("") + "</div></div>"
-      : '<p class="lede">No teams drawn yet.</p>';
-  }
-
-  /* ---------------- the night card: every photo laid out ---------------- */
+  /* ---------------- the night card ---------------- */
 
   function drawScoreCard(canvas) {
     const ranked = rankedTeams();
@@ -1273,7 +1245,7 @@
     const cell = 300;
     const gap = 24;
     const rows = Math.max(1, Math.ceil(state.photos.length / cols));
-    const H = 300 + rows * (cell + 46);
+    const H = 340 + rows * (cell + 52);
     canvas.width = W;
     canvas.height = H;
     const ctx = canvas.getContext("2d");
@@ -1281,61 +1253,61 @@
     ctx.fillRect(0, 0, W, H);
 
     pixelText(ctx, "THE LAITUMKHRAH OPEN", W / 2, 70, 30, "#F5C451");
-    pixelText(ctx, "THE NIGHT IN PICTURES", W / 2, 116, 16, "rgba(242,246,255,.6)");
+    pixelText(ctx, "THE NIGHT IN PICTURES", W / 2, 116, 15, "rgba(242,246,255,.55)");
 
-    ctx.textAlign = "left";
     ranked.forEach((row, i) => {
-      const y = 176 + i * 34;
-      ctx.font = "600 24px ui-sans-serif, -apple-system, sans-serif";
+      const y = 178 + i * 36;
+      ctx.font = "600 25px ui-sans-serif, -apple-system, sans-serif";
+      ctx.textAlign = "left";
       ctx.fillStyle = i === 0 ? "#F5C451" : "#F2F6FF";
       ctx.fillText((i + 1) + "  " + row.team.name, 60, y);
       ctx.textAlign = "right";
       ctx.fillStyle = "#F2F6FF";
       ctx.fillText(row.points + " pts", W - 60, y);
-      ctx.textAlign = "left";
     });
 
-    const top = 300;
+    const top = 340;
     state.photos.forEach((p, i) => {
       const col = i % cols;
       const row = Math.floor(i / cols);
       const x = 60 + col * (cell + gap);
-      const y = top + row * (cell + 46);
+      const y = top + row * (cell + 52);
       ctx.fillStyle = "#121A2C";
       ctx.fillRect(x, y, cell, cell);
       if (p.src) {
         const img = new Image();
         img.onload = () => {
           drawCover(ctx, img, x, y, cell, cell);
-          ctx.strokeStyle = "rgba(245,196,81,.5)";
+          ctx.strokeStyle = "rgba(245,196,81,.45)";
           ctx.lineWidth = 3;
           ctx.strokeRect(x, y, cell, cell);
         };
         img.src = p.src;
       } else {
-        pixelText(ctx, "NO PHOTO", x + cell / 2, y + cell / 2, 12, "rgba(242,246,255,.4)");
+        pixelText(ctx, "NO PHOTO", x + cell / 2, y + cell / 2, 11, "rgba(242,246,255,.35)");
       }
-      const team = state.teams.filter((t) => t.id === p.team || t.id === p.by)[0];
-      ctx.font = "500 18px ui-sans-serif, -apple-system, sans-serif";
-      ctx.fillStyle = "rgba(242,246,255,.75)";
+      const team = state.teams.filter((t) => t.id === p.team)[0];
+      ctx.textAlign = "left";
+      ctx.font = "500 17px ui-sans-serif, -apple-system, sans-serif";
+      ctx.fillStyle = "rgba(242,246,255,.7)";
       ctx.fillText(photoLabel(p, team), x + 2, y + cell + 26);
     });
 
-    pixelText(ctx, "LAITUMKHRAH · SHILLONG · CHRISTMAS", W / 2, H - 40, 12, "rgba(196,210,238,.55)");
+    pixelText(ctx, "LAITUMKHRAH · SHILLONG · CHRISTMAS", W / 2, H - 34, 12, "rgba(196,210,238,.5)");
   }
 
   function photoLabel(p, team) {
     const who = team ? team.name : "";
-    if (p.kind === "pub") return PUBS[p.pub].short + " · " + who;
-    if (p.kind === "challenge") return PUBS[p.pub].short + " challenge · " + who;
+    if (p.kind === "round") return PUBS[p.pub].short + " · " + who;
+    if (p.kind === "shot") return PUBS[p.pub].short + " shot · " + who;
+    if (p.kind === "break") return "Caught by " + who;
     if (p.kind === "list") return PHOTOS[p.item] + " · " + who;
-    if (p.kind === "shot") return "Shot of the night · " + who;
-    if (p.kind === "broke") return "Rule broken · " + who;
+    if (p.kind === "night") return "Shot of the night · " + who;
     return "";
   }
 
   /* ==========================================================================
-     The map — the route is the navigation
+     The map
      ========================================================================== */
 
   const MAP = { w: 720, h: 1180 };
@@ -1381,7 +1353,7 @@
 
   function travelTo(index, done) {
     const to = nodeAt(index);
-    travelJob = { from: { x: marker.x, y: marker.y }, to: { x: to.x, y: to.y }, start: performance.now(), dur: 1500, done: done };
+    travelJob = { from: { x: marker.x, y: marker.y }, to: { x: to.x, y: to.y }, start: performance.now(), dur: 1400, done: done };
   }
 
   function drawMap() {
@@ -1420,6 +1392,7 @@
     cam.x += (camTo.x - cam.x) * 0.14;
     cam.y += (camTo.y - cam.y) * 0.14;
     cam.z += (camTo.z - cam.z) * 0.14;
+
     ctx.save();
     ctx.translate(W / 2 - cam.x * cam.z, H / 2 - cam.y * cam.z);
     ctx.scale(cam.z, cam.z);
@@ -1430,7 +1403,6 @@
         ctx.fillRect(x, y, 2, 2);
       }
     }
-    /* faint streets, so the map reads as a place rather than a void */
     ctx.strokeStyle = "rgba(255,255,255,.045)";
     ctx.lineWidth = 10;
     [120, 300, 480, 660].forEach((y) => {
@@ -1536,35 +1508,33 @@
     setView("pub");
   }
 
-  function nextStop() {
-    if (state.hole >= PUBS.length) return;
-    const from = { x: marker.x, y: marker.y };
-    const target = state.hole + 1;
-    state.hole = target;
-    save();
-    renderChrome(true);
-    setView("map");
-    marker.x = from.x; marker.y = from.y;
-    cam.x = from.x; cam.y = from.y;
-    camTo.x = from.x; camTo.y = from.y;
-    travelTo(Math.min(target, PUBS.length - 1), () => {
-      renderAll();
-      if (target < PUBS.length) {
-        setTimeout(() => { pubIndex = target; renderPub(); setView("pub"); }, 320);
-      } else {
-        pubIndex = 0;
-        renderPub();
-        setView("pub");
-      }
-    });
+  function goToStop(index) {
+    if (index > state.hole) {
+      if (index > state.hole + 1) { toast("That pub is further down the route."); return; }
+      const from = { x: marker.x, y: marker.y };
+      state.hole = index;
+      save();
+      renderChrome(true);
+      setView("map");
+      marker.x = from.x; marker.y = from.y;
+      cam.x = from.x; cam.y = from.y;
+      camTo.x = from.x; camTo.y = from.y;
+      travelTo(index, () => {
+        renderAll();
+        setTimeout(() => openPub(index), 320);
+      });
+      return;
+    }
+    openPub(index);
   }
 
   /* ==========================================================================
-     Photos: the camera is the scoreboard
+     Photos
      ========================================================================== */
 
   function askPhoto(context) {
     if (!isDrawn()) { toast("Draw the teams first."); return; }
+    $("#labelOverlay").hidden = true;
     pendingShot = context;
     const input = $("#shotInput");
     input.value = "";
@@ -1577,8 +1547,7 @@
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round((img.width || 1) * scale));
     canvas.height = Math.max(1, Math.round((img.height || 1) * scale));
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
     return canvas.toDataURL("image/jpeg", 0.62);
   }
 
@@ -1592,7 +1561,7 @@
       img.onload = () => {
         const src = compressPhoto(img);
         const record = recordPhoto(context.kind, {
-          pub: context.pub, team: context.team, by: context.by, item: context.item
+          pub: context.pub, team: context.team, against: context.against, item: context.item
         });
         attachSrc(record, src);
         afterShot(context);
@@ -1607,12 +1576,11 @@
   function afterShot(context) {
     renderChrome(true);
     if ($("#view-pub").classList.contains("is-active")) renderPub();
-    renderHow();
-    if (!$("#boardOverlay").hidden) renderBoard();
-    const team = state.teams.filter((t) => t.id === (context.team || context.by))[0];
-    const label = context.kind === "list" ? "Photo list" : context.kind === "broke" ? "Rule broken" : "In the bag";
-    const worth = { pub: POINTS.pub, challenge: POINTS.challenge, list: POINTS.photo, shot: POINTS.shot, broke: POINTS.broken }[context.kind] || 0;
-    toast(label + (team ? " · " + team.name : "") + " · +" + worth);
+    if ($("#view-roll").classList.contains("is-active")) renderRoll();
+    if ($("#view-tally").classList.contains("is-active")) renderTally();
+    const team = state.teams.filter((t) => t.id === context.team)[0];
+    const worth = { round: POINTS.round, shot: POINTS.shotChallenge, break: POINTS.break, list: POINTS.list, night: POINTS.night }[context.kind] || 0;
+    toast((team ? team.name : "Logged") + " · +" + worth);
   }
 
   /* ==========================================================================
@@ -1652,7 +1620,7 @@
   }
 
   function resetNight() {
-    confirmDialog("Start over?", "This clears the players, the teams, the photos and every point on this phone.", "Clear it all").then((yes) => {
+    confirmDialog("Start over?", "This clears the players, the teams, the pictures and every point on this phone.", "Clear it all").then((yes) => {
       if (!yes) return;
       state = blank();
       state.rules = drawRules();
@@ -1665,8 +1633,7 @@
   }
 
   document.addEventListener("click", (event) => {
-    const target = event.target;
-    const hit = (attr) => target.closest("[" + attr + "]");
+    const hit = (attr) => event.target.closest("[" + attr + "]");
 
     const tab = hit("data-view");
     if (tab && tab.dataset.view) { setView(tab.dataset.view); return; }
@@ -1704,13 +1671,11 @@
       return;
     }
 
-    if (hit("data-open-map")) {
-      if (isComplete()) { pubIndex = 0; renderPub(); setView("pub"); }
-      else setView("map");
-      return;
-    }
-
+    if (hit("data-open-map")) { setView("map"); return; }
     if (hit("data-reset")) { resetNight(); return; }
+
+    if (hit("data-label-sheet")) { renderLabels(); return; }
+    if (hit("data-go-roll")) { $("#labelOverlay").hidden = true; setView("roll"); return; }
 
     const capture = hit("data-capture");
     if (capture) {
@@ -1719,20 +1684,13 @@
         kind: d.capture,
         pub: d.pub != null ? Number(d.pub) : undefined,
         team: d.team || undefined,
-        by: d.by || undefined,
+        against: d.against || undefined,
         item: d.item != null ? Number(d.item) : undefined
       });
       return;
     }
 
-    const teamChip = hit("data-team");
-    if (teamChip && !hit("data-capture")) {
-      renderBoard();
-      $("#boardOverlay").hidden = false;
-      return;
-    }
-
-    if (hit("data-next")) { nextStop(); return; }
+    if (hit("data-team")) { setView("tally"); return; }
     if (hit("data-back")) { setView("map"); return; }
   });
 
@@ -1761,22 +1719,20 @@
       const d = Math.hypot(node.x - wx, node.y - wy);
       if (d < bestD) { bestD = d; best = i; }
     });
-    if (best < 0 || bestD > 52) return;
-    if (best > state.hole) { toast("That pub is further down the route."); return; }
-    openPub(best);
+    if (best < 0 || bestD > 60) return;
+    goToStop(best);
   });
 
   $("#shotInput").addEventListener("change", (event) => {
-    const file = event.target.files && event.target.files[0];
-    takeShot(file);
+    takeShot(event.target.files && event.target.files[0]);
   });
 
-  $("#mapBoardBtn").addEventListener("click", () => { renderBoard(); $("#boardOverlay").hidden = false; });
-  $("#boardClose").addEventListener("click", () => { $("#boardOverlay").hidden = true; });
+  $("#labelClose").addEventListener("click", () => { $("#labelOverlay").hidden = true; });
+  $("#mapBoardBtn").addEventListener("click", () => setView("tally"));
   $("#photoBtn").addEventListener("click", () => { drawPhotoFrame(); $("#photoOverlay").hidden = false; });
   $("#photoClose").addEventListener("click", () => { $("#photoOverlay").hidden = true; });
 
-  /* ---- card + photo overlays (kept from the first build) ---- */
+  /* ---- card + photo overlays ---- */
 
   $("#saveCard").addEventListener("click", () => {
     if (!cardPlayer) { toast("Open a card first."); return; }
@@ -1814,8 +1770,6 @@
     if (!photoImage) { toast("Choose a photo first."); return; }
     saveImage("photo", $("#photoCanvas"), "laitumkhrah-open-" + photoFormat + ".png");
   });
-
-  /* ---- boot ---- */
 
   drawPhotoFrame();
   renderAll();

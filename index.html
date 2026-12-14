@@ -44,6 +44,10 @@
   </section>
 
   <section class="view" id="view-pub"><div id="pubBody"></div></section>
+
+  <section class="view" id="view-roll"><div id="rollBody"></div></section>
+
+  <section class="view" id="view-tally"><div id="tallyBody"></div></section>
 </main>
 
 <nav class="tabs" id="tabs">
@@ -52,6 +56,9 @@
   </button>
   <button class="tab" data-view="map" type="button">
     <span class="tab-ico" aria-hidden="true">⌖</span><span>Map</span>
+  </button>
+  <button class="tab" data-view="roll" type="button">
+    <span class="tab-ico" aria-hidden="true">▤</span><span>Roll</span>
   </button>
 </nav>
 
@@ -79,6 +86,16 @@
     <label class="btn ghost file-btn" for="photoInput">Choose a photo</label>
     <input id="photoInput" type="file" accept="image/*" hidden>
     <button class="btn primary" id="savePhoto" type="button" disabled>Save the frame</button>
+  </div>
+</div>
+
+<div class="overlay" id="labelOverlay" hidden>
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 class="h2" id="labelTitle">What is this picture?</h2>
+      <button class="ghost-btn" id="labelClose" type="button">Close</button>
+    </div>
+    <div class="labels" id="labelBody"></div>
   </div>
 </div>
 

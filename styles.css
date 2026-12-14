@@ -440,3 +440,44 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
 .pick.has-shot, .pick.is-won { background: rgba(245, 196, 81, .18); border-color: rgba(245, 196, 81, .6); color: var(--gold); }
 
 .team-row .tr-state { font-size: 13px; }
+
+/* ---------- the label sheet ---------- */
+
+.labels { display: grid; gap: 8px; }
+.label-row {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  width: 100%; text-align: left; cursor: pointer;
+  padding: 14px 16px; border-radius: 16px;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, .04); color: var(--ink);
+  font-family: var(--body); transition: transform .16s ease, background .2s ease, border-color .2s ease;
+}
+.label-row:active { transform: scale(.985); }
+.label-row .lb-main { font-size: 16px; font-weight: 600; }
+.label-row .lb-sub { font-size: 12px; color: var(--dim); }
+.label-row.shot { border-color: rgba(70, 192, 138, .35); background: rgba(70, 192, 138, .07); }
+.label-row.broke { border-color: rgba(232, 56, 79, .3); background: rgba(232, 56, 79, .06); }
+
+.btn.big { padding: 22px 16px; font-size: 18px; border-radius: 20px; }
+
+/* ---------- roll ---------- */
+
+.roll-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.tally-strip { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 18px; }
+.tally-chip {
+  display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, .04); flex: 0 0 auto;
+}
+.tally-chip .dot { width: 8px; height: 8px; border-radius: 3px; }
+.tally-chip b { font-family: var(--pixel); font-size: 13px; }
+.tally-chip span:last-child { font-size: 12px; color: var(--dim); max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.roll-group { margin-bottom: 22px; }
+.roll-title { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--dim-2); margin-bottom: 10px; }
+.shot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.shot { margin: 0; }
+.shot img, .shot-empty {
+  display: block; width: 100%; aspect-ratio: 1; object-fit: cover;
+  border-radius: 12px; border: 1px solid var(--line); background: #101828;
+}
+.shot-empty { display: grid; place-items: center; font-size: 10px; color: var(--dim-2); }
+.shot figcaption { font-size: 10.5px; color: var(--dim); margin-top: 5px; line-height: 1.3; }
