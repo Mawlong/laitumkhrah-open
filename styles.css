@@ -216,6 +216,7 @@ button{font:inherit;color:inherit}
 @keyframes coinPop{0%{transform:scale(1)}40%{transform:scale(1.5) rotate(12deg)}100%{transform:scale(1)}}
 
 .chips{display:flex;gap:6px;grid-column:1/-1}
+.chip.is-static{cursor:default;opacity:.9}
 .chip{
   flex:1;font-family:var(--pixel);font-size:9px;padding:9px 2px;cursor:pointer;
   background:var(--night-3);color:var(--snow-2);border:3px solid var(--ink);box-shadow:var(--shadow-sm);
@@ -521,12 +522,23 @@ button{font:inherit;color:inherit}
   font-family:var(--pixel);font-size:8px;line-height:1.8;text-align:center;
   background:var(--gold);color:var(--ink);border:3px solid var(--ink);
   box-shadow:var(--shadow);padding:12px 14px;max-width:88vw;
-  animation:rise .18s steps(2) both;
+  animation:toastIn .18s steps(2) both;
 }
 .toast.is-top{bottom:auto;top:calc(var(--toast-top,96px) + env(safe-area-inset-top,0px))}
+.mtag.is-burnt{background:rgba(240,69,92,.22);color:#FFB3BF}
 .toast[hidden]{display:none}
+@keyframes toastIn{
+  from{opacity:0;transform:translateX(-50%) translateY(8px)}
+  to{opacity:1;transform:translateX(-50%)}
+}
 
 /* ---------- footer ---------- */
+
+.quiz-hint{
+  font-family:var(--pixel);font-size:7px;line-height:1.9;color:#FFB3BF;text-align:center;margin:12px 0 0;
+}
+.quiz-body.needs-answer{animation:shakeX .22s steps(2)}
+@keyframes shakeX{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 
 .foot{padding:40px 16px 36px;text-align:center;position:relative;z-index:1}
 .foot p{font-family:var(--pixel);font-size:7px;line-height:2;color:var(--snow-dim)}
@@ -572,6 +584,14 @@ button{font:inherit;color:inherit}
   font-family:var(--pixel);font-size:6.5px;line-height:1.9;color:var(--snow-dim);
 }
 .hole-notes b{color:var(--gold);font-weight:400}
+@media(max-width:520px){
+  .pix-table{min-width:0;width:100%}
+  .pix-table th,.pix-table td{padding:7px 1px;font-size:7px}
+  .pix-table th{font-size:6px;letter-spacing:0}
+  .pix-table th.name,.pix-table td.name{font-size:10px;line-height:1.25;white-space:normal;padding-left:4px;width:78px}
+  .pix-table td.total{font-size:8px}
+  .card-scroll{margin-top:12px}
+}
 @media(max-width:520px){
   .hole-notes{grid-template-columns:1fr}
   .hero-title{font-size:24px}

@@ -11,14 +11,14 @@
      ========================================================================== */
 
   const COURSE = [
-    { name: "The Pitch",                tag: "Bottle caps",     challenge: "bottlecap" },
-    { name: "Poinisuk",                 tag: "Klong Lounge Bar", challenge: "blindtaste" },
-    { name: "The Yeastern Civilization", tag: "Craft beer",      challenge: "vote" },
-    { name: "Deja Vu",                  tag: "Invent a cocktail", challenge: "invent" },
-    { name: "Stairway 66",              tag: "Five seconds",     challenge: "song" },
-    { name: "Roma",                     tag: "Pockets out",      challenge: "capcount" },
-    { name: "The Roof Top Lounge",      tag: "Guess the bill",   challenge: "guessbill" },
-    { name: "Fusion Bar",               tag: "The toast",        challenge: "toast" }
+    { name: "The Pitch",                tag: "Bottle caps",     challenge: "bottlecap", short: "The Pitch" },
+    { name: "Poinisuk",                 tag: "Klong Lounge Bar", challenge: "blindtaste", short: "Poinisuk" },
+    { name: "The Yeastern Civilization", tag: "Craft beer",      challenge: "vote", short: "Yeastern" },
+    { name: "Deja Vu",                  tag: "Invent a cocktail", challenge: "invent", short: "Deja Vu" },
+    { name: "Stairway 66",              tag: "Five seconds",     challenge: "song", short: "Stairway 66" },
+    { name: "Roma",                     tag: "Pockets out",      challenge: "capcount", short: "Roma" },
+    { name: "The Roof Top Lounge",      tag: "Guess the bill",   challenge: "guessbill", short: "Roof Top" },
+    { name: "Fusion Bar",               tag: "The toast",        challenge: "toast", short: "Fusion Bar" }
   ];
 
   const CHALLENGES = {
@@ -559,10 +559,14 @@
       const replaying = team.mulliganHole === index;
       const mulliganLabel = team.mulliganHole == null ? "Mulligan" : (replaying ? "Replay" : "Burnt");
 
-      const chip = (points, label, cls) =>
-        '<button class="chip ' + (cls || "") + (has && value === points ? " is-on" : "") + '" type="button" ' +
-          'data-action="score" data-team="' + team.id + '" data-points="' + points + '" ' +
-          'aria-pressed="' + (has && value === points) + '">' + points + "<small>" + label + "</small></button>";
+      const chip = (points, label, cls) => {
+        const on = has && value === points ? " is-on" : "";
+        return compact
+          ? '<span class="chip is-static ' + (cls || "") + on + '">' + points + "<small>" + label + "</small></span>"
+          : '<button class="chip ' + (cls || "") + on + '" type="button" ' +
+              'data-action="score" data-team="' + team.id + '" data-points="' + points + '" ' +
+              'aria-pressed="' + on + '">' + points + "<small>" + label + "</small></button>";
+      };
 
       return '<div class="team-row">' +
         '<div class="team-id">' +
@@ -574,8 +578,10 @@
           '<span class="val" data-total="' + team.id + '">' + (totals[team.id] || 0) + "</span>" +
         "</div>" +
         '<div class="chips">' + chip(4, "WON", "win") + chip(3, "2ND") + chip(1, "IN") + chip(0, "OUT") + "</div>" +
-        '<button class="mull' + (replaying ? " is-burnt" : "") + '" type="button" data-action="mulligan" data-team="' + team.id + '"' +
-          (team.mulliganHole != null ? " disabled" : "") + ">" + mulliganLabel + "</button>" +
+        (compact
+          ? ""
+          : '<button class="mull' + (replaying ? " is-burnt" : "") + '" type="button" data-action="mulligan" data-team="' + team.id + '"' +
+              (team.mulliganHole != null ? " disabled" : "") + ">" + mulliganLabel + "</button>") +
       "</div>";
     }).join("");
 
@@ -631,7 +637,9 @@
       const rank = i > 0 && ranked[i - 1].points === entry.points ? "=" : i + 1;
       const badges = [];
       if (state.shot === entry.team.id) badges.push('<span class="flag">&#9733; SHOT</span>');
-      if (entry.team.mulliganHole != null) badges.push('<span class="mtag">MULLIGAN</span>');
+      badges.push(entry.team.mulliganHole == null
+        ? '<span class="mtag">MULLIGAN IN HAND</span>'
+        : '<span class="mtag is-burnt">MULLIGAN BURNT</span>');
       return '<div class="sb-row" data-key="' + entry.team.id + '">' +
         '<div class="sb-rank">' + (rank || "-") + "</div>" +
         "<div>" +
@@ -980,39 +988,49 @@
 
   /* stop name plate, drawn after the fog so played stops stay readable */
   function drawStopLabel(ctx, point, opts) {
+    /* Short plate names keep the map readable at phone width. Full names live
+       in the route list beside the map, so nothing is lost. */
+    const text = String(point.stop.short || point.stop.name).toUpperCase();
     const x = point.x;
-    const y = point.y + 23;
     let size = 15;
-    const maxW = 168;
-    const words = point.stop.name.toUpperCase().split(" ");
-    let lines = [words.join(" ")];
+    const maxW = 170;
     ctx.font = size + "px 'Press Start 2P', monospace";
-    while (size > 9 && ctx.measureText(lines[0]).width > maxW) {
+    while (size > 11 && ctx.measureText(text).width > maxW) {
       size -= 1;
       ctx.font = size + "px 'Press Start 2P', monospace";
     }
-    if (ctx.measureText(lines[0]).width > maxW) {
-      const per = Math.ceil(words.length / 2);
-      lines = [words.slice(0, per).join(" "), words.slice(per).join(" ")];
-      if (words.length > 3 && ctx.measureText(lines[1]).width > maxW) {
-        const third = Math.ceil(words.length / 3);
-        lines = [words.slice(0, third).join(" "), words.slice(third, third * 2).join(" "), words.slice(third * 2).join(" ")];
-      }
+    const textW = ctx.measureText(text).width;
+    const padX = 9;
+    const boxW = textW + padX * 2;
+    const boxH = size + 13;
+    const mapW = opts && opts.mapW ? opts.mapW : 600;
+    const mapH = opts && opts.mapH ? opts.mapH : 800;
+    /* centre under the building, then nudge the plate back inside the map */
+    const cx = Math.max(boxW / 2 + 8, Math.min(mapW - boxW / 2 - 8, x));
+    const cy = Math.max(boxH / 2 + 8, Math.min(mapH - boxH / 2 - 10, point.y + 69));
+    const left = cx - boxW / 2;
+    const top = cy - boxH / 2;
+
+    /* a short tick ties the plate to its building when the plate had to move */
+    if (Math.abs(cx - x) > 1) {
+      ctx.strokeStyle = opts.now ? "#FFC64A" : "rgba(90,135,196,.55)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, point.y + 23 + 2);
+      ctx.lineTo(cx, top);
+      ctx.stroke();
     }
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    const lineH = size + 7;
-    const labelY = y + 46;
-    const widest = Math.max.apply(null, lines.map((l) => ctx.measureText(l).width));
-    ctx.fillStyle = "rgba(12,24,52,.92)";
-    ctx.fillRect(x - widest / 2 - 9, labelY - lineH / 2 - 3, widest + 18, lineH * lines.length + 6);
+
+    ctx.fillStyle = "rgba(12,24,52,.94)";
+    ctx.fillRect(left, top, boxW, boxH);
     ctx.strokeStyle = opts.now ? "#FFC64A" : "rgba(90,135,196,.55)";
     ctx.lineWidth = 2;
-    ctx.strokeRect(x - widest / 2 - 9, labelY - lineH / 2 - 3, widest + 18, lineH * lines.length + 6);
+    ctx.strokeRect(left, top, boxW, boxH);
     ctx.fillStyle = opts.now ? "#FFD96E" : "#EAF2FF";
-    lines.forEach((line, i) => {
-      ctx.fillText(line, x, labelY + i * lineH + lineH / 2 - 1);
-    });
+    ctx.font = size + "px 'Press Start 2P', monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, cx, cy + 1);
   }
 
   function drawMarker(ctx, x, y, bob) {
@@ -1145,7 +1163,7 @@
       geo.points.forEach((point) => {
         const hidden = !complete && point.i > index + 1;
         if (hidden) return;
-        drawStopLabel(ctx, point, { now: !complete && point.i === index });
+        drawStopLabel(ctx, point, { now: !complete && point.i === index, mapW: W, mapH: H });
       });
     }
 
@@ -1268,7 +1286,7 @@
   }
 
   /* ---------------------------------------------------------------------
-     Crew view
+     Teams view
      --------------------------------------------------------------------- */
 
   function teamOf(playerId) {
@@ -1343,7 +1361,7 @@
 
     root.innerHTML =
       '<div class="panel">' +
-        '<span class="eyebrow">Crew</span>' +
+        '<span class="eyebrow">Teams</span>' +
         '<h2 class="h2">' + players.length + " on the card</h2>" +
         '<p class="lede">Tap a sheet to see it full size and save it. Stats come straight off the quiz.</p>' +
         '<div class="row-actions">' +
@@ -1467,7 +1485,7 @@
         updateQuizNext();
       });
       input.addEventListener("keydown", (event) => {
-        if (event.key === "Enter" && !$("#quizNext").disabled) nextQuizStep();
+        if (event.key === "Enter") nextQuizStep();
       });
       setTimeout(() => input.focus(), 80);
     }
@@ -1513,25 +1531,46 @@
         updateQuizNext();
       });
       other.addEventListener("keydown", (event) => {
-        if (event.key === "Enter" && !$("#quizNext").disabled) nextQuizStep();
+        if (event.key === "Enter") nextQuizStep();
       });
     }
 
     updateQuizNext();
   }
 
-  function updateQuizNext() {
+  function quizAnswered() {
     const step = QUIZ[quizStep];
     const value = quizAnswers[step.key];
-    const ok = step.type === "text"
+    return step.type === "text"
       ? String(value || "").trim().length > 0
       : value !== undefined && value !== null && value !== "";
+  }
+
+  function updateQuizNext() {
     const button = $("#quizNext");
-    button.disabled = !ok;
+    button.disabled = false;
     button.textContent = quizStep === QUIZ.length - 1 ? "Roll the sheet" : "Next";
+    const hint = $("#quizHint");
+    if (hint) hint.hidden = true;
+  }
+
+  function nudgeQuiz() {
+    const step = QUIZ[quizStep];
+    const body = $("#quizBody");
+    if (body) {
+      body.classList.remove("needs-answer");
+      void body.offsetWidth;
+      body.classList.add("needs-answer");
+    }
+    const hint = $("#quizHint");
+    if (hint) {
+      hint.textContent = step.type === "text" ? "Type a name to carry on." : "Pick an answer to carry on.";
+      hint.hidden = false;
+    }
   }
 
   function nextQuizStep() {
+    if (!quizAnswered()) { nudgeQuiz(); return; }
     if (quizStep === QUIZ.length - 1) {
       finishQuiz();
     } else {

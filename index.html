@@ -31,8 +31,8 @@
     <button class="tab is-active" type="button" data-view="play">Play</button>
     <button class="tab" type="button" data-view="card">Card</button>
     <button class="tab" type="button" data-view="map">Map</button>
-    <button class="tab" type="button" data-view="players">Crew</button>
-    <button class="tab" type="button" data-view="photo">Pic</button>
+    <button class="tab" type="button" data-view="players">Teams</button>
+    <button class="tab" type="button" data-view="photo">Photo</button>
   </div>
 </nav>
 
@@ -40,7 +40,7 @@
   <section class="view is-active" id="view-play" aria-label="Play"></section>
   <section class="view" id="view-card" aria-label="Scorecard"></section>
   <section class="view" id="view-map" aria-label="Route"></section>
-  <section class="view" id="view-players" aria-label="Crew"></section>
+  <section class="view" id="view-players" aria-label="Teams"></section>
 
   <section class="view" id="view-photo" aria-label="Photo mode">
     <div class="panel">
@@ -86,8 +86,9 @@
     <h2 class="quiz-q" id="quizQuestion">Who are you?</h2>
     <p class="quiz-help" id="quizHelp"></p>
     <div class="quiz-body" id="quizBody"></div>
+    <p class="quiz-hint" id="quizHint" hidden></p>
     <div class="quiz-foot">
-      <button class="btn" type="button" id="quizNext" disabled>Next</button>
+      <button class="btn" type="button" id="quizNext">Next</button>
     </div>
   </div>
 </div>
