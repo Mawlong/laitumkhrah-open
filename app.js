@@ -374,7 +374,7 @@
 
     return '<div class="screen">' +
       '<div class="top"><h2>Lobby 🎅</h2><span class="spacer"></span><span class="pill">Room <b style="margin-left:4px">' + esc(S.room) + '</b></span></div>' +
-      '<div class="card"><div class="label">In the room (' + players.length + ')</div><div class="rows">' + rows + '</div></div>' +
+      '<div class="card players"><div class="label">In the room (' + players.length + ')</div><div class="rows">' + rows + '</div></div>' +
       hostBlock +
       '<button class="quiet" data-act="leave">Leave this room</button>' +
       '</div>';

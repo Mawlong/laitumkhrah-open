@@ -182,3 +182,8 @@ body.in-room #app { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
 /* photos: show the framed picture, never a bare tile */
 .album figure { background: var(--surface-2); }
 .album img { min-height: 120px; background: var(--surface-2); }
+
+/* a full room must never push the host's buttons off the screen */
+.card.players { max-height: 38dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.card.players .row { padding: 9px 0; }
+.screen .card.players + .card { margin-top: 0; }
