@@ -608,11 +608,21 @@
         }
       }
       const full = draft.length >= letters.length - 1;
+      /* name the phones the code is still waiting on */
+      let kk = 0, waiting = [];
+      for (let i = 0; i < letters.length; i++) {
+        if (i === idx) continue;
+        const c = draft[kk++] || "";
+        if (!c && shown.indexOf(i) < 0) waiting.push(playerName(D, t.members[i]));
+      }
+      const waitLine = waiting.length
+        ? '<p class="waitline">Waiting on ' + esc(waiting.join(" and ")) + '</p>' : "";
       body =
         '<p class="unlockline">To start at this bar, unlock it. Ask your teammates for their letter.</p>' +
         '<div class="slots' + (full ? " full" : "") + '" data-act="codeArea" style="--tc:' + teamColour(t) + '">' + slots +
         '<input id="unlockInput" inputmode="text" enterkeyhint="done" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="' + letters.length + '" value="' + esc(draft) + '" aria-label="The team code">' +
         '</div>' +
+        waitLine +
         '<button class="primary' + (full ? " ready" : "") + '" data-act="unlock">Unlock ' + esc(b.name) + '</button>';
     } else if (!exit) {
       /* the drink had its moment in the reveal; this screen is the selfie step */
@@ -841,7 +851,7 @@
       : "";
 
     const endControl = (D.host === S.me.p && !D.ended && S.panel !== "end")
-      ? '<button class="quiet" data-act="panel" data-panel="end">End the night</button>' : "";
+      ? '<button class="outline" data-act="panel" data-panel="end">End the night</button>' : "";
 
     return '<div class="screen">' +
       '<div class="top"><h2>' + (D.ended ? 'Final board 🎄' : 'Board 🎄') + '</h2></div>' +
@@ -852,9 +862,9 @@
       seg +
       panel +
       revealCard +
-      endControl +
       (penalties ? '<div class="card"><div class="label">Penalties</div><div class="rows">' + penalties + '</div></div>' : "") +
       (bonuses ? '<div class="card"><div class="label">Bonus points</div><div class="rows">' + bonuses + '</div></div>' : "") +
+      endControl +
       nav("board") +
       '</div>';
   }
@@ -948,6 +958,8 @@
   async function fetchRows() {
     return (await api("entries?room_id=eq." + S.roomId + "&select=id,photo_url,created_at&order=created_at.asc,id.asc&limit=2000")) || [];
   }
+
+  const RETRY_OK = ["unlock", "endGame", "addPenalty", "addBonus", "undoPenalty", "undoBonus", "skipShot"];
 
   async function act(name, data) {
     data = data || {};
@@ -1060,6 +1072,12 @@
         await push({ e: "reveal", team: t.id, bar: bar, i: pick, by: S.me.p });
         return;
       }
+      if (name === "retry") {
+        const again = S.retry;
+        S.retry = null; S.error = "";
+        if (again) return again();
+        return paint();
+      }
       if (name === "tab") { S.view = data.view; S.panel = null; S.targetTeam = null; return paint(); }
       if (name === "goBar") { S.view = "bar"; return paint(); }
       if (name === "nextBar") { S.view = "map"; S.unlockDraft = ""; await pull(true); return; }
@@ -1140,7 +1158,8 @@
       }
     } catch (err) {
       S.busy = false;
-      S.error = err && err.message ? err.message : "That did not go through. Try again.";
+      S.error = "That didn't send. Tap to try again.";
+      S.retry = RETRY_OK.indexOf(name) >= 0 ? function () { return act(name, data); } : null;
       paint();
     }
   }
@@ -1172,7 +1191,8 @@
       showBeat(job.bar, job.kind === "shot" ? "+" + SCORE.shot + " for the shot" : "+" + SCORE.bar + " on the board");
     } catch (err) {
       S.busy = false;
-      S.error = err && err.message ? err.message : "That picture did not save.";
+      S.error = "That picture didn't send. Take it again.";
+      S.retry = null;
       paint();
     }
   }
@@ -1289,7 +1309,11 @@
 
     if (S.room && S.me) { savePlace(); guardHistory(); }
 
-    if (S.error) html = '<div class="warn" style="margin-bottom:12px">' + esc(S.error) + '</div>' + html;
+    if (S.error) {
+      html = (S.retry
+        ? '<button class="warn warnbtn" data-act="retry">' + esc(S.error) + '</button>'
+        : '<div class="warn">' + esc(S.error) + '</div>') + html;
+    }
     if (S.busy) html = '<div class="warn" style="margin-bottom:12px">' + esc(S.busyNote || "Saving the picture…") + '</div>' + html;
 
     if (D.started && !S.tuneOff) { S.tuneOff = true; tunePause(); }

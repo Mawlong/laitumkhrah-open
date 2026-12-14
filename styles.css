@@ -74,6 +74,14 @@ button.primary {
 button.ghost { background: transparent; }
 button.quiet { background: transparent; border-color: transparent; color: var(--dim); min-height: 44px; padding: 8px; }
 button:disabled { opacity: 0.45; cursor: default; }
+button.outline {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--ink);
+  font-weight: 700;
+}
+button.warnbtn { display: block; width: 100%; text-align: left; border: 0; font-weight: 700; margin-bottom: 12px; }
+.waitline { margin: 6px 0 0; font-size: 12px; color: var(--dim); }
 button.tiny { min-height: 34px; padding: 6px 12px; width: auto; font-size: 12px; border-radius: 10px; }
 
 input {
