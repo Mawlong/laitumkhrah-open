@@ -859,6 +859,9 @@
     }
   };
 
+  let photoImage = null;
+  let photoFormat = "portrait";
+
   function drawCover(ctx, img, x, y, w, h) {
     const iw = img.naturalWidth || img.width;
     const ih = img.naturalHeight || img.height;
