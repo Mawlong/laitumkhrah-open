@@ -1209,34 +1209,16 @@ const drawRules = DATA.drawRules;
 
   /* ---------------- chrome: score bar + stop pill ---------------- */
 
-  function renderChrome(animate) {
-    const bar = $("#scorebar");
-    const pill = $("#stopPill");
-    if (!isDrawn()) {
-      bar.innerHTML = "";
-      if (pill) pill.hidden = true;
-      $("#brandSub").textContent = "Christmas pub crawl";
-      return;
-    }
-    bar.innerHTML = DATA.getNight().teams.map((t, i) => {
-      const pics = DATA.listEntries().filter((p) => p.team === t.id).length;
-      return '<button class="chip" type="button" data-team="' + t.id + '">' +
-        '<span class="dot" style="background:' + teamColour(i) + '"></span>' +
-        '<span class="name">' + esc(t.name) + "</span>" +
-        '<b data-pts="' + t.id + '">' + teamPoints(t.id) + "</b>" +
-        (pics ? '<i class="chip-ph">' + pics + "</i>" : "") +
-        "</button>";
-    }).join("");
-    if (pill) { pill.hidden = true; }
-    $("#brandSub").textContent = isComplete() ? "Full time" : "Stop " + (currentHoleIndex() + 1) + " of " + PUBS.length;
-    if (animate) {
-      DATA.getNight().teams.forEach((t) => {
-        const pts = teamPoints(t.id);
-        if (lastPoints[t.id] !== undefined && lastPoints[t.id] !== pts) {
-          const chip = $('[data-team="' + t.id + '"]', bar);
-          if (chip) chip.classList.add("pop");
-        }
-      });
+  function stopLabel() {
+    return isComplete() ? "Full time" : "Stop " + (currentHoleIndex() + 1) + " of " + PUBS.length;
+  }
+
+  function renderChrome() {
+    const chip = $("#mapStop");
+    if (chip) {
+      const show = isDrawn();
+      chip.hidden = !show;
+      if (show) chip.textContent = stopLabel();
     }
     const next = {};
     DATA.getNight().teams.forEach((t) => { next[t.id] = teamPoints(t.id); });
@@ -1375,7 +1357,7 @@ const drawRules = DATA.drawRules;
 
     body.innerHTML =
       '<div class="pub-hero">' +
-      (isNow ? "" : '<div class="eyebrow">Revisiting stop ' + (i + 1) + "</div>") +
+      '<span class="stop-chip">' + (isNow ? stopLabel() : "Stop " + (i + 1)) + "</span>" +
       "<h1>" + esc(stop.name) + "</h1>" +
       (stop.challenge ? '<div class="pub-meta"><span class="route-tag">' + esc(stop.challenge) + "</span></div>" : "") + "</div>" +
       '<div class="card section-gap drink-card">' +
@@ -2128,7 +2110,6 @@ const drawRules = DATA.drawRules;
   $("#introNext").addEventListener("click", nextIntro);
   $("#labelClose").addEventListener("click", () => { $("#labelOverlay").hidden = true; });
   $("#mapBoardBtn").addEventListener("click", () => setView("tally"));
-  $("#photoBtn").addEventListener("click", () => { drawPhotoFrame(); $("#photoOverlay").hidden = false; });
   $("#photoClose").addEventListener("click", () => { $("#photoOverlay").hidden = true; });
 
   /* ---- card + photo overlays ---- */
