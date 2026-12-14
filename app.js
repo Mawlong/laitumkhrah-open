@@ -228,14 +228,22 @@
      only lifts further when a bottom sheet would otherwise cover it. */
   function placeToast(node) {
     const vh = window.innerHeight || 640;
+    const height = node.getBoundingClientRect().height || 44;
     let need = 14;
     const overlay = document.querySelector(".overlay:not([hidden])");
     if (overlay) {
       const sheet = overlay.querySelector(".sheet");
       if (sheet) {
-        need = Math.max(need, vh - sheet.getBoundingClientRect().top + 12);
-        /* a very tall sheet must not push the toast up into the tab bar */
-        need = Math.min(need, vh - 140);
+        let lift = vh - sheet.getBoundingClientRect().top + 12;
+        /* stay under the heading block of the screen behind the sheet */
+        const head = document.querySelector(".view.is-active .view-head");
+        if (head) {
+          const headBottom = head.getBoundingClientRect().bottom;
+          if (headBottom > 0) lift = Math.min(lift, vh - headBottom - height - 8);
+        }
+        /* and never climb into the tab bar */
+        lift = Math.min(lift, vh - 140 - height);
+        need = Math.max(need, lift);
       }
     }
     node.style.setProperty("--toast-bottom", Math.round(need) + "px");
@@ -244,8 +252,8 @@
   function toast(message) {
     const node = $("#toast");
     node.textContent = message;
-    placeToast(node);
     node.hidden = false;
+    placeToast(node);
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { node.hidden = true; }, 2800);
   }
