@@ -236,7 +236,8 @@
       if (sheet) {
         let lift = vh - sheet.getBoundingClientRect().top + 12;
         /* stay under the heading block of the screen behind the sheet */
-        const head = document.querySelector(".view.is-active .view-head");
+        const head = document.querySelector(".view.is-active .view-head") ||
+          document.querySelector(".view.is-active h1, .view.is-active h2");
         if (head) {
           const headBottom = head.getBoundingClientRect().bottom;
           if (headBottom > 0) lift = Math.min(lift, vh - headBottom - height - 8);
