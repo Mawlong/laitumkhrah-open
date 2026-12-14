@@ -238,6 +238,7 @@
       const ev = parseRow(row);
       if (!ev || !ev.e) return;
       if (ev.e === "room") { if (ev.host) d.host = ev.host; }
+      if (ev.e === "host" && ev.p) d.host = ev.p;
       if (ev.e === "end") d.ended = true;
       if (ev.e === "player") {
         if (!seen[ev.p]) { seen[ev.p] = true; d.players.push({ p: ev.p, n: ev.n }); }
@@ -433,7 +434,8 @@
         (S.panel === "extra" ? viewExtraChooser() : "") +
         '<button class="primary" data-act="start" ' + (players.length < 4 ? 'disabled' : '') + '>Start the game</button>';
     } else {
-      hostBlock = '<p class="dim">Waiting for the host to start the game.</p>';
+      hostBlock = '<p class="dim">Waiting for the host to start the game.</p>' +
+        '<button class="quiet" data-act="takeHost">Take over as host</button>';
     }
 
     return '<div class="screen">' + muteBtn(true) +
@@ -856,6 +858,7 @@
         S.view = "land"; S.panel = null; S.unlockDraft = "";
         return paint();
       }
+      if (name === "takeHost") { await push({ e: "host", p: S.me.p }); return; }
       if (name === "size") { S.sizeDraft = Number(data.n); S.extraTeam = null; return paint(); }
       if (name === "extra") { S.extraTeam = Number(data.i); return paint(); }
       if (name === "start") {
