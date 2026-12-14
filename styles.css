@@ -326,18 +326,19 @@ body.land #app { max-width: none; padding: 0; }
 .mapdraw .pin.now { cursor: pointer; }
 .mapdraw .pin.now, .mapdraw .pin.now .core { transform-box: fill-box; transform-origin: center; transition: transform 80ms ease; }
 .mapdraw .pin.now:active, .mapdraw .pin.now.demo-pressed { transform: scale(1.14); }
+.pinhit:active { background: rgba(229, 181, 74, 0.22); }
 
 /* every tappable thing answers a press */
 button, [data-act] {
   -webkit-tap-highlight-color: transparent;
-  transition: transform 80ms ease, filter 80ms ease, background-color 80ms ease, border-color 80ms ease, color 80ms ease;
+  transition: transform 80ms ease, background-color 80ms ease, border-color 80ms ease, color 80ms ease;
 }
 button:active, button.demo-pressed,
 [data-act]:active, [data-act].demo-pressed {
-  transform: scale(0.965); filter: brightness(1.22); border-color: var(--ink);
+  transform: scale(0.965); border-color: var(--ink); background-color: var(--surface-2);
   box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.22);
 }
-button.primary:active, button.primary.demo-pressed { filter: brightness(1.2) saturate(1.1); }
+button.primary:active, button.primary.demo-pressed { background-color: #E8574A; }
 .mapdraw .pin.now:active .core, .mapdraw .pin.now.demo-pressed .core { stroke-width: 3.5; }
 .slot:active, .slot.demo-pressed { border-color: var(--ink); filter: brightness(1.4); }
 .nav button:active, .nav button.demo-pressed { background: var(--surface-2); }
@@ -366,3 +367,27 @@ button.primary:active, button.primary.demo-pressed { filter: brightness(1.2) sat
   background: transparent; box-shadow: none;
 }
 .pinhit:active, .pinhit.demo-pressed { background: rgba(229, 181, 74, 0.22); filter: none; }
+
+/* the unlock puff: small, quick, and only on the unlock */
+.burst span { font-size: 18px; animation: fly 620ms ease-out forwards; }
+.reveal-drink { animation: pop 520ms cubic-bezier(.2,1.5,.4,1) both; }
+.big-emoji { font-size: 84px; line-height: 1; }
+.drink-name { font-size: 32px; font-weight: 800; color: var(--tc); }
+.reveal-kicker { text-transform: uppercase; letter-spacing: 0.12em; font-size: 12px; color: var(--dim); margin: 0; }
+.reveal-line { font-size: 17px; font-weight: 700; margin: 4px 0 0; }
+.screen.reveal { position: relative; justify-content: center; align-items: center; text-align: center; gap: 12px; }
+.burst { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.burst span { position: absolute; left: 50%; top: 44%; }
+@keyframes fly {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.7); }
+  25% { opacity: 1; }
+  to { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.15) rotate(var(--rot)); }
+}
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.5); }
+  60% { opacity: 1; transform: scale(1.1); }
+  to { opacity: 1; transform: scale(1); }
+}
+.drinkline { display: flex; align-items: center; gap: 12px; margin-top: 2px; }
+.drinkline .emoji { font-size: 34px; line-height: 1; }
+.drinkline .drink { font-size: 22px; font-weight: 700; }

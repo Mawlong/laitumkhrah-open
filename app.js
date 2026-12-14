@@ -29,6 +29,15 @@
      No gold (the lit stop owns that), and no red/green pair: blue, pink, violet, teal. */
   const TEAM_COLOURS = ["#56B4E9", "#CC79A7", "#8C7BFF", "#2BB3A3"];
 
+  function drinkEmoji(drink) {
+    const d = String(drink || "").toLowerCase();
+    if (/shot of/.test(d)) return "🥃";
+    if (/beer|cider|ale|stout|lager|wheat|ipa/.test(d)) return "🍺";
+    if (/gin and tonic|vodka cranberry|cocktail/.test(d)) return "🍸";
+    if (/whiskey|vodka|rum|gin|brandy|tequila/.test(d)) return "🥃";
+    return "🥂";
+  }
+
   function teamColour(team) {
     if (!team) return TEAM_COLOURS[0];
     if (team.colour) return team.colour;
@@ -568,7 +577,9 @@
       body =
         '<div class="card in">' +
         '<div class="label pine">You are in</div>' +
-        '<p class="drink">' + esc(drinkFor(teamId, bar)) + '</p>' +
+        '<div class="drinkline"><span class="emoji">' + drinkEmoji(drinkFor(teamId, bar)) + '</span>' +
+        '<span class="drink">' + esc(drinkFor(teamId, bar)) + '</span></div>' +
+        '<p class="small" style="margin:6px 0 0">Your team has to drink</p>' +
         '</div>' +
         '<div class="card">' +
         '<div class="label">Exit</div>' +
@@ -579,8 +590,9 @@
       body =
         '<div class="card in">' +
         '<div class="label pine">Shot bar</div>' +
-        '<p class="barname">' + esc(b.drink[0]) + '</p>' +
-        '<p class="small">One for the team, and a photo of it.</p>' +
+        '<div class="drinkline"><span class="emoji">' + drinkEmoji(b.drink[0]) + '</span>' +
+        '<span class="drink">' + esc(b.drink[0]) + '</span></div>' +
+        '<p class="small" style="margin:6px 0 0">Your team has to drink</p>' +
         '</div>' +
         '<button class="primary" data-act="photo" data-kind="shot">Photo of the shot (+' + SCORE.shot + ')</button>' +
         '<button class="quiet" data-act="skipShot">We skipped the shot</button>';
@@ -602,7 +614,7 @@
     const teams = D.teams;
     const total = teams.length;
     const roomDone = BARS.filter((b, i) => teams.some((x) => D.exits.some((e) => e.team === x.id && e.bar === i))).length;
-    const PTS = [[46, 372], [252, 330], [52, 252], [256, 196], [66, 122], [232, 56]];
+    const PTS = [[46, 58], [250, 104], [52, 180], [256, 236], [66, 310], [232, 368]];
     const route = PTS.map((p, i) => (i ? "L" : "M") + p[0] + " " + p[1]).join(" ");
     const rows = boardRows();
     const pills = rows.map((r) => {
@@ -652,6 +664,21 @@
       '</div>' +
       '<p class="small" style="margin:0;text-align:center">' + esc(line) + '</p>' +
       nav("map") +
+      '</div>';
+  }
+
+  function viewReveal() {
+    const r = S.reveal;
+    const bits = ["🍺", "🍸", "🥃", "✨", "🎉"];
+    const spread = [[-58, -52, -14], [56, -48, 12], [-64, 26, -6], [62, 30, 16], [0, -74, 0]];
+    return '<div class="screen reveal" style="--tc:' + r.colour + '">' +
+      '<div class="burst">' + bits.map((b, i) =>
+        '<span style="--dx:' + spread[i][0] + 'px;--dy:' + spread[i][1] + 'px;--rot:' + spread[i][2] + 'deg;animation-delay:' + (i * 0.03).toFixed(2) + 's">' + b + '</span>'
+      ).join("") + '</div>' +
+      '<p class="reveal-kicker">You are in · ' + esc(r.name) + '</p>' +
+      '<div class="reveal-drink"><span class="big-emoji">' + r.emoji + '</span>' +
+      '<span class="drink-name">' + esc(r.drink) + '</span></div>' +
+      '<p class="reveal-line">Your team has to drink</p>' +
       '</div>';
   }
 
@@ -924,7 +951,16 @@
         if (got !== want) { S.error = "That is not the code. Ask your team again."; return paint(); }
         S.unlockDraft = "";
         await push({ e: "unlock", team: t.id, bar: bar, by: S.me.p });
-        return;
+        if (navigator.vibrate) { try { navigator.vibrate([14, 40, 22]); } catch (e) {} }
+        S.reveal = {
+          name: BARS[bar].name,
+          drink: drinkFor(t.id, bar),
+          emoji: drinkEmoji(drinkFor(t.id, bar)),
+          colour: teamColour(t)
+        };
+        clearTimeout(S.revealTimer);
+        S.revealTimer = setTimeout(function () { S.reveal = null; paint(); }, 2800);
+        return paint();
       }
       if (name === "photo") {
         const t = S.myTeam;
@@ -1048,6 +1084,11 @@
     if (S.ready) {
       document.body.classList.remove("in-room");
       app.innerHTML = viewReady();
+      return;
+    }
+    if (S.reveal) {
+      document.body.classList.remove("in-room");
+      app.innerHTML = viewReveal();
       return;
     }
     const focusId = document.activeElement && document.activeElement.id;
