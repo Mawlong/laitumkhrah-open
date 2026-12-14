@@ -625,6 +625,7 @@
     }).join("");
     const headline = !t ? "The room's route"
       : mine >= BARS.length ? "All six stops done 🎄"
+      : D.ended ? "Night over · " + barsDone(D, t.id) + " of " + BARS.length + " done"
       : "Stop " + (mine + 1) + " of " + BARS.length;
     return '<div class="screen">' +
       '<div class="top"><h2>The route 🎄</h2></div>' +
