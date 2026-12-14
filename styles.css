@@ -883,3 +883,11 @@ body.stage-names .land-line { margin-bottom: 4px; }
 /* baubles drift beside the art, never over the headline */
 body.on-landing .ornaments { top: 44%; right: -18px; opacity: .82; z-index: 1; }
 body.on-landing .ornaments svg { width: 118px; height: 142px; }
+
+/* the stages after the splash: cards keep the full width, art and baubles step out */
+body.on-landing .land > .room-card,
+body.on-landing .land > .join-card,
+body.on-landing .land > .field,
+body.on-landing .land > .player-list,
+body.on-landing .land > .btn { width: 100%; max-width: 420px; }
+body.stage-names .ornaments { display: none; }
