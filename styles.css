@@ -409,7 +409,7 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
 
 /* ---------- the pub rule ---------- */
 
-.rule-card { border-color: rgba(138, 108, 240, .35); background: linear-gradient(180deg, rgba(138, 108, 240, .14), rgba(138, 108, 240, .03)), var(--card); animation: revealRule .5s cubic-bezier(.2, .8, .25, 1) both; }
+.rule-card { animation: revealRule .5s cubic-bezier(.2, .8, .25, 1) both; }
 @keyframes revealRule {
   0% { opacity: 0; transform: translateY(10px) scale(.985); filter: blur(6px); }
   60% { filter: blur(0); }
@@ -508,15 +508,6 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
   color: var(--dim); font-size: 13px; font-weight: 700;
 }
 
-.fold { margin-top: 28px; border-top: 1px solid var(--line); padding-top: 16px; }
-.fold summary {
-  cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between;
-  font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--dim-2);
-}
-.fold summary::-webkit-details-marker { display: none; }
-.fold summary::after { content: "+"; font-size: 16px; color: var(--dim); }
-.fold[open] summary::after { content: "–"; }
-.fold-body { margin-top: 18px; }
 .prose { margin-top: 18px; display: grid; gap: 6px; }
 .prose p { margin: 0; font-size: 13px; color: var(--dim); }
 
@@ -538,6 +529,7 @@ body.on-landing .brand-text { display: none; }
 
 /* nothing to navigate to before the game starts */
 body.on-landing .tabs { display: none; }
+body.on-landing { padding-bottom: 24px; }
 body.on-landing #main { padding-bottom: 24px; }
 
 /* the room code, kept quiet under the names */
@@ -724,7 +716,7 @@ body::before { opacity: .45; }
 /* ---- landing ---- */
 .land { padding-top: 2px; }
 .hero-shot {
-  position: relative; margin: 2px 0 18px; height: clamp(228px, 34vh, 320px);
+  position: relative; margin: 2px 0 16px; height: clamp(190px, 29vh, 300px);
   border-radius: 32px; overflow: hidden; background: #0A2418;
   box-shadow: 0 44px 80px -44px #000, inset 0 0 0 1px rgba(255, 255, 255, .08);
 }
@@ -765,17 +757,13 @@ body::before { opacity: .45; }
   box-shadow: inset 0 0 0 1px rgba(244, 196, 82, .28); border: 0;
 }
 
-.fold { margin-top: 24px; border-top: 0; padding: 18px 18px 6px; border-radius: 26px; }
-.fold summary { color: var(--dim-2); }
-.fold summary::after { color: var(--gold); }
-
 /* ---- room code: the code and one pill ---- */
 .room-card, .join-card {
   margin: 22px 0 8px; padding: 30px 22px 26px; border-radius: 34px;
   background: var(--glass), rgba(9, 32, 21, .82);
   backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
 }
-.room-kicker { font-size: 10px; color: var(--gold); }
+.room-kicker { font-size: 11.5px; color: #FFD98A; }
 .room-code { margin: 12px 0 6px; font-size: clamp(46px, 16vw, 68px); font-weight: 800; letter-spacing: .1em; }
 .room-line { color: var(--dim-2); }
 .join-card input {
@@ -797,7 +785,11 @@ body::before { opacity: .45; }
 .team-row { border-radius: 26px; }
 .team-row.is-done { background: var(--glass), rgba(46, 139, 95, .26); }
 .rule-card, .challenge { border: 0; border-radius: 28px; }
-.rule-card { background: var(--glass), rgba(30, 42, 66, .55); }
+.rule-card {
+  background: var(--glass), rgba(5, 24, 15, .92);
+  box-shadow: inset 3px 0 0 rgba(216, 70, 52, .85), inset 0 0 0 1px rgba(255, 247, 234, .10), 0 26px 50px -34px #000;
+}
+.rule-card .ch-label { color: #F2A493; }
 .challenge { background: var(--glass), rgba(58, 40, 16, .55); }
 .team-row .tr-state { border-radius: 999px; }
 
@@ -835,7 +827,7 @@ body.on-landing .ornaments svg { width: 152px; height: 182px; }
 
 /* the room code screen: the code, one pill, nothing else competing */
 body.stage-tight .hero-shot { display: none; }
-body.stage-tight .land-name { font-size: 19px; letter-spacing: -.01em; color: var(--dim-2); font-weight: 700; }
+body.stage-tight .land-name { display: none; }
 body.stage-tight .land-line { display: none; }
 body.stage-tight .room-card, body.stage-tight .join-card { margin-top: 6vh; }
 body.stage-tight .ornaments { display: none; }

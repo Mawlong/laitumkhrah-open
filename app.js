@@ -355,6 +355,32 @@ function createDataLayer() {
     return true;
   }
 
+  async function postHole() {
+    if (!wire.ok || !state.roomId) return false;
+    try {
+      await wire.rest("rooms?id=eq." + state.roomId, {
+        method: "PATCH",
+        body: JSON.stringify({ hole: state.hole })
+      });
+      return true;
+    } catch (err) { return false; }
+  }
+
+  async function pullHole() {
+    if (!wire.ok || !state.roomId) return false;
+    let rows = null;
+    try {
+      rows = await wire.rest("rooms?id=eq." + state.roomId + "&select=hole");
+    } catch (err) { return false; }
+    if (!rows || !rows.length) return false;
+    const remote = rows[0].hole;
+    if (!Number.isInteger(remote) || remote === state.hole) return false;
+    state.hole = Math.max(0, Math.min(PUBS.length, remote));
+    persist();
+    if (typeof renderAll === "function") renderAll();
+    return true;
+  }
+
   async function pullTeams() {
     if (!wire.ok || !state.roomId) return false;
     const rows = await wire.rest("teams?room_id=eq." + state.roomId + "&select=*&order=created_at.asc");
@@ -392,6 +418,7 @@ function createDataLayer() {
       persist();
       if (typeof renderAll === "function") renderAll();
     }
+    await pullHole();
     return changed;
   }
 
@@ -427,6 +454,7 @@ function createDataLayer() {
       ensureRoom()
         .then(() => pullTeams())
         .then(() => pull())
+        .then(() => pullHole())
         .then(() => startSync())
         .catch(() => {});
       startSync();
@@ -474,6 +502,7 @@ function createDataLayer() {
     setHole: function (i) {
       state.hole = Math.max(0, Math.min(PUBS.length, Number(i) || 0));
       persist();
+      postHole();
       return state.hole;
     },
     setTeamSize: function (n) {
@@ -504,7 +533,7 @@ function createDataLayer() {
       state.rules = drawRules();
       state.drawn = true;
       persist();
-      ensureRoom().then(() => postTeams()).catch(() => {});
+      ensureRoom().then(() => postTeams()).then(() => postHole()).catch(() => {});
       return teams;
     },
     reset: function () {
@@ -1305,14 +1334,6 @@ const drawRules = DATA.drawRules;
       '<span class="mini-chip"><i class="mc-ico">' + ICON.photo + "</i><b>" + PHOTOS.length + "</b>photos</span>" +
       "</div>");
 
-    html.push('<details class="fold"><summary>How it works</summary><div class="fold-body">' +
-      '<div class="points">' + RULES.pointRows.map((row) =>
-        '<div class="point-row"><span class="point-badge ' + (row.tone || "") + '">' + esc(row.badge) + "</span>" +
-        '<div class="point-copy"><b>' + esc(row.label) + "</b><span>" + esc(row.note) + "</span></div></div>"
-      ).join("") + "</div>" +
-
-      '<div class="prose">' + RULES.prose.map((line) => "<p>" + esc(line) + "</p>").join("") + "</div>" +
-      "</div></details>");
     }
 
     html.push("</div>");
@@ -1370,7 +1391,7 @@ const drawRules = DATA.drawRules;
       (isNow && missing.length
         ? '<p class="board-note">' + missing.map((t) => esc(t.name)).join(" and ") + (missing.length === 1 ? " still needs" : " still need") + " a round photo.</p>"
         : "") +
-      '<button class="btn ' + (isNow ? "ghost" : "primary") + '" type="button" data-back>Back to the map</button></div>';
+      "</div>";
   }
 
   /* ---------------- the label sheet ---------------- */
