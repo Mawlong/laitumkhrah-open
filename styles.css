@@ -642,3 +642,14 @@ body::before {
 
 .intro-art { font-size: 64px; }
 .intro-line { font-weight: 700; letter-spacing: -.02em; }
+
+/* the landing wears Leon's tree */
+body.on-landing {
+  background:
+    linear-gradient(180deg, rgba(6, 24, 15, .62) 0%, rgba(6, 24, 15, .78) 34%, rgba(6, 24, 15, .94) 62%, #06180F 88%),
+    url("hero.jpg") center top / cover no-repeat,
+    var(--bg);
+}
+body.on-landing::before { opacity: .35; }
+body.on-landing .land-name { text-shadow: 0 2px 24px rgba(0, 0, 0, .65); }
+body.on-landing .land-line { color: #EADFCC; text-shadow: 0 1px 14px rgba(0, 0, 0, .6); }
