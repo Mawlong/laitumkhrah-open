@@ -91,7 +91,7 @@ button{font:inherit;color:inherit}
 
 /* ---------- tabs ---------- */
 
-.tabs{position:sticky;top:0;z-index:30;background:linear-gradient(180deg, var(--night) 70%, rgba(11,18,38,.9));padding:8px 0;border-bottom:3px solid var(--ink);margin-top:14px}
+.tabs{position:sticky;top:0;z-index:30;background:linear-gradient(180deg, var(--night) 70%, rgba(27,44,92,.9));padding:8px 0;border-bottom:3px solid var(--ink);margin-top:14px}
 .tabs-inner{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 .tabs-inner::-webkit-scrollbar{display:none}
 .tab{
@@ -570,4 +570,9 @@ button{font:inherit;color:inherit}
 @media(max-width:520px){
   .hole-notes{grid-template-columns:1fr}
   .hero-title{font-size:24px}
+  .brand-title{font-size:15px;white-space:nowrap}
+  .brand-mark{width:30px;height:30px;flex:0 0 30px}
+  .brand-mark i{width:12px;height:12px;box-shadow:inset 0 0 0 3px var(--gold)}
+  .brand-sub{font-size:6px}
+  .hud-chip{font-size:7px;padding:7px 6px}
 }
