@@ -277,35 +277,8 @@ body.land #app { max-width: none; padding: 0; }
 .slot.empty { color: var(--dim); font-weight: 400; font-size: 20px; }
 .slots input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; border: 0; padding: 0; background: transparent; color: transparent; caret-color: transparent; }
 
-/* ---------- the route: the map is the game screen ---------- */
-.map { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; }
-.map .tile {
-  display: flex; align-items: center; gap: 12px; width: 100%;
-  text-align: left; padding: 12px 14px; border-radius: var(--radius);
-  background: var(--surface); border: 1px solid var(--line);
-  flex: 1 1 0; min-height: 52px;
-}
-.map .tile:disabled { opacity: 1; }
-.map .tile .dot {
-  flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%;
-  display: grid; place-items: center; font-size: 13px; font-weight: 700;
-  border: 1px solid var(--line-soft); background: var(--bg); color: var(--dim);
-}
-.map .tile .tname { flex: 1 1 auto; font-weight: 700; font-size: 16px; }
-.map .tile .tnote { display: block; font-weight: 400; font-size: 12px; color: var(--dim); margin-top: 2px; }
-.map .tile .tcount { flex: 0 0 auto; font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; }
-.map .tile.done { border-color: var(--pine); }
-.map .tile.done .dot { background: var(--pine); border-color: var(--pine); color: #06170F; }
-.map .tile.now { border-color: var(--red); background: var(--surface-2); }
-.map .tile.now .dot { background: var(--red); border-color: var(--red); color: #fff; }
-.map .tile.now .tname { color: var(--ink); }
-.map .tile.next { border-color: var(--pine); }
-.map .tile.next .dot { border-color: var(--pine); color: var(--ink); }
-.map .tile.far { border-color: var(--line-soft); }
-.map .tile.far .tname { color: var(--dim); font-weight: 600; }
-.map .tile.far .dot { color: var(--dim); }
+/* ---------- the route: a drawn map ---------- */
 
-/* the way back from a stop to the route */
 .backlink {
   align-self: flex-start; justify-self: start; margin: 0 auto 0 0;
   background: transparent; border: 0; padding: 0; text-align: left;
@@ -325,3 +298,71 @@ body.land #app { max-width: none; padding: 0; }
 }
 .ready-h { font-size: 34px; letter-spacing: 0.04em; text-transform: uppercase; margin: 0; }
 .ready-team { font-size: 20px; font-weight: 700; color: var(--pine-soft, #9BD6AE); margin: 0; text-align: center; }
+
+/* the route is a drawn map */
+.scores { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0; }
+.scores::-webkit-scrollbar { display: none; }
+.score {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--surface); font-size: 13px; font-variant-numeric: tabular-nums;
+}
+.score b { font-weight: 700; }
+.score.me { border-color: var(--red); }
+.mapcard {
+  position: relative; flex: 1 1 auto; min-height: 240px; display: flex; overflow: hidden;
+  border: 1px solid var(--line); border-radius: var(--radius); background: #08150F;
+}
+.mapdraw { width: 100%; height: 100%; display: block; }
+.mapdraw .core { fill: #10281D; stroke: #35604A; stroke-width: 1.5; }
+.mapdraw .pin.done .core { fill: #2C6446; stroke: #8FD6A6; stroke-width: 1.5; }
+.mapdraw .pin.now .core { fill: #E5B54A; stroke: #FFE3A6; stroke-width: 2; }
+.mapdraw .pin.now .halo { fill: #E5B54A; fill-opacity: 0.16; }
+.mapdraw .pin.next .core { fill: #08150F; stroke: #CFE3D6; stroke-width: 1.5; }
+.mapdraw .pin.far .core { fill: #24382E; stroke: none; }
+.mapdraw .pinlabel { fill: #A9C6B6; font-size: 10px; font-weight: 600; }
+.mapdraw .pin.done .pinlabel { fill: #8FD6A6; }
+.mapdraw .pinlabel.on { fill: #F0C86A; font-size: 11.5px; font-weight: 700; }
+.mapdraw .pin.now { cursor: pointer; }
+.mapdraw .pin.now, .mapdraw .pin.now .core { transform-box: fill-box; transform-origin: center; transition: transform 80ms ease; }
+.mapdraw .pin.now:active, .mapdraw .pin.now.demo-pressed { transform: scale(1.14); }
+
+/* every tappable thing answers a press */
+button, [data-act] {
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 80ms ease, filter 80ms ease, background-color 80ms ease, border-color 80ms ease, color 80ms ease;
+}
+button:active, button.demo-pressed,
+[data-act]:active, [data-act].demo-pressed {
+  transform: scale(0.965); filter: brightness(1.22); border-color: var(--ink);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.22);
+}
+button.primary:active, button.primary.demo-pressed { filter: brightness(1.2) saturate(1.1); }
+.mapdraw .pin.now:active .core, .mapdraw .pin.now.demo-pressed .core { stroke-width: 3.5; }
+.slot:active, .slot.demo-pressed { border-color: var(--ink); filter: brightness(1.4); }
+.nav button:active, .nav button.demo-pressed { background: var(--surface-2); }
+
+/* ---------- one colour per team, carried through that player's screens ---------- */
+.tdot {
+  display: inline-grid; place-items: center; flex: 0 0 auto;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--tc, #56B4E9); color: #08150F;
+  font-size: 11px; font-weight: 800; font-style: normal;
+  margin-right: 7px; vertical-align: -4px;
+}
+.tdot.big { width: 26px; height: 26px; font-size: 14px; margin-right: 9px; vertical-align: -6px; }
+.score { position: relative; }
+.score.me { border-color: var(--tc); box-shadow: inset 0 0 0 1px var(--tc); }
+.row.mine { box-shadow: inset 0 0 0 1px var(--tc); border-radius: 10px; }
+.row .tdot { margin-right: 8px; }
+.teamed .card { border-left: 3px solid var(--tc); }
+.slots .slot.mine { border-color: var(--tc); color: var(--ink); box-shadow: inset 0 0 0 1px var(--tc); }
+.ready-team { display: flex; align-items: center; justify-content: center; color: var(--tc, #9BD6AE); }
+
+/* the lit pin's tap target: a real button over the drawing */
+.pinhit {
+  position: absolute; transform: translate(-50%, -50%);
+  width: 68px; height: 68px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; box-shadow: none;
+}
+.pinhit:active, .pinhit.demo-pressed { background: rgba(229, 181, 74, 0.22); filter: none; }
