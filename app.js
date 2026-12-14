@@ -63,21 +63,24 @@ const PHOTO_LIST_SOURCE = [
 
 const RULES = {
   points: { round: 2, shotChallenge: 3, break: 1, list: 1, night: 2 },
-  hero: "The photo is the score.",
-  heroEm: "One picture a point.",
-  lede: "Six pubs through Laitumkhrah, one drink at each, one rule that only shows up when you walk in. The phone comes out to take a picture, and the picture is the point.",
-  pointRows: [
-    { badge: "+2", label: "Our round", note: "One picture of the round and that pub is done.", tone: "" },
-    { badge: "+3", label: "The shot", note: "Two pubs run a shot challenge. The winner's picture.", tone: "mint" },
-    { badge: "+1", label: "Rule break", note: "Caught against the other team, credited to you.", tone: "red" },
-    { badge: "+1", label: "Photo list", note: "Ten items, whole team in frame.", tone: "violet" },
-    { badge: "+2", label: "Shot of the night", note: "One picture at the end.", tone: "" }
-  ],
+  line: "Six pubs. One photo each. The photo is the score.",
   steps: [
-    { title: "Add the players", note: "Names only. Everyone gets a card, nobody answers a quiz." },
-    { title: "Draw the teams", note: "Teams of two or three, drawn at random." },
-    { title: "Walk the map", note: "Tap the lit pub, order the drink, log a picture." },
-    { title: "Tally it at the end", note: "The night counts itself. Share the card." }
+    { icon: "1", text: "Add names." },
+    { icon: "2", text: "Draw teams." },
+    { icon: "3", text: "Shoot each pub." }
+  ],
+  pointRows: [
+    { badge: "+2", label: "Our round", note: "One photo. The pub is done.", tone: "" },
+    { badge: "+3", label: "The shot", note: "Two pubs. Winner's photo.", tone: "mint" },
+    { badge: "+1", label: "Rule break", note: "Caught by you. Credited to you.", tone: "red" },
+    { badge: "+1", label: "Photo list", note: "Ten items. Whole team in frame.", tone: "violet" },
+    { badge: "+2", label: "Shot of the night", note: "One photo at the end.", tone: "" }
+  ],
+  prose: [
+    "Names only. No quiz.",
+    "Teams of two or three, drawn at random.",
+    "One rule per pub. Revealed on arrival.",
+    "Every point is a picture."
   ],
   mapHint: "Tap the lit pub to open it.",
   ruleLabel: "The rule here",
@@ -1020,81 +1023,69 @@ const drawRules = DATA.drawRules;
     return '<div class="stat ' + (tone || "") + '"><b>' + value + "</b><span>" + esc(label) + "</span></div>";
   }
 
+  let howStage = "idle";
+
   function renderHow() {
     const body = $("#howBody");
     const typed = ($("#playerName") || {}).value || "";
     const drawn = isDrawn();
     const html = [];
 
-    html.push('<div class="hero-block">' +
-      '<div class="eyebrow">Laitumkhrah · Shillong · ' + PUBS.length + " pubs</div>" +
-      '<h1 class="hero">' + esc(RULES.hero) + " <em>" + esc(RULES.heroEm) + "</em></h1>" +
-      '<p class="lede">' + esc(RULES.lede) + "</p></div>");
-
-    html.push('<div class="stat-grid">' +
-      statCard(PUBS.length, "pubs") +
-      statCard(challengeStops().length, "shot pubs", "gold") +
-      statCard(PHOTOS.length, "photos", "violet") +
-      "</div>");
-
-    html.push('<div class="card section-gap"><div class="eyebrow">How you score</div>' +
-      '<div class="points" style="margin-top:14px">' +
-      RULES.pointRows.map((row) =>
-        '<div class="point-row"><span class="point-badge ' + (row.tone || "") + '">' + esc(row.badge) + "</span>" +
-        '<div class="point-copy"><b>' + esc(row.label) + "</b><span>" + esc(row.note) + "</span></div></div>"
-      ).join("") + "</div></div>");
-
-    html.push('<div class="card section-gap"><div class="eyebrow">The night</div>' +
-      '<div class="steps" style="margin-top:14px">' +
-      RULES.steps.map((step, i) =>
-        '<div class="step"><span class="step-n">' + (i + 1) + "</span>" +
-        '<div class="step-copy"><b>' + esc(step.title) + "</b><span>" + esc(step.note) + "</span></div></div>"
-      ).join("") + "</div></div>");
-
-    if (!drawn) {
-      html.push('<div class="card section-gap funnel-step">' +
-        '<div class="funnel-head"><span class="funnel-title">1 · Add the players</span>' +
-        '<span class="funnel-title">' + DATA.getNight().players.length + " on the list</span></div>" +
-        '<div class="field"><input id="playerName" placeholder="Name" maxlength="24" autocomplete="off" enterkeyhint="done">' +
-        '<button class="btn primary small" type="button" data-add-player>Add</button></div>' +
-        '<div class="player-list" id="playerList"></div></div>');
-
-      html.push('<div class="card section-gap funnel-step">' +
-        '<div class="funnel-head"><span class="funnel-title">2 · Draw the teams</span></div>' +
-        '<div class="seg" id="sizeSeg">' +
-        '<button class="seg-btn' + (DATA.getNight().teamSize === 2 ? " is-active" : "") + '" type="button" data-size="2">Teams of 2</button>' +
-        '<button class="seg-btn' + (DATA.getNight().teamSize === 3 ? " is-active" : "") + '" type="button" data-size="3">Teams of 3</button>' +
-        "</div>" +
-        '<button class="btn ghost" type="button" data-draw>Draw the teams</button></div>');
-
-      html.push('<div class="section-gap"><button class="btn primary" type="button" data-start disabled>Start the night</button></div>');
-    } else {
-      html.push('<div class="card section-gap">' +
-        '<div class="funnel-head"><span class="funnel-title">Night in progress</span>' +
-        '<span class="funnel-title">' + (isComplete() ? "Full time" : "Stop " + (currentHoleIndex() + 1) + " of " + PUBS.length) + "</span></div>" +
-        '<div class="teams-preview" style="margin-top:12px">' +
-        DATA.getNight().teams.map((t) =>
-          '<div class="team-line"><b>' + esc(t.name) + "</b><span>" + esc(teamNames(t)) + "</span></div>"
-        ).join("") + "</div>" +
-        '<button class="btn primary" style="margin-top:14px" type="button" data-open-map>Open the map</button>' +
-        '<button class="btn ghost" style="margin-top:10px" type="button" data-view="roll">See the roll</button>' +
-        '<button class="btn ghost" style="margin-top:10px" type="button" data-reset>Start over</button></div>');
+    if (drawn) {
+      const ranked = rankedTeams();
+      html.push('<div class="land">' +
+        '<h1 class="land-name">The Laitumkhrah Open</h1>' +
+        '<p class="land-line">' + (isComplete() ? "Full time." : "Stop " + (currentHoleIndex() + 1) + " of " + PUBS.length + ".") + "</p>" +
+        '<button class="btn primary play" type="button" data-open-map>' + (isComplete() ? "See the tally" : "Back to the map") + "</button>" +
+        '<div class="chip-row">' + ranked.map((r) =>
+          '<span class="mini-chip"><b>' + r.points + "</b>" + esc(r.team.name) + "</span>").join("") + "</div>" +
+        '<button class="btn ghost" style="margin-top:12px" type="button" data-reset>Start over</button>' +
+        "</div>");
+      body.innerHTML = html.join("");
+      return;
     }
 
-    html.push('<div class="card section-gap"><div class="eyebrow">The route</div>' +
-      '<div class="route-list" style="margin-top:8px">' +
-      PUBS.map((stop, i) => {
-        const done = drawn && pubDone(i);
-        return '<div class="route-row"><span class="route-n">' + (i + 1) + "</span>" +
-          '<div class="route-main"><b>' + esc(stop.name) + "</b><span>" + esc(stop.drink) + (done ? " · done" : "") + "</span></div>" +
-          (stop.challenge ? '<span class="route-tag">' + esc(stop.challenge) + "</span>" : "") + "</div>";
-      }).join("") + "</div></div>");
+    html.push('<div class="land">' +
+      '<h1 class="land-name">The Laitumkhrah Open</h1>' +
+      '<p class="land-line">' + esc(RULES.line) + "</p>");
 
+    if (howStage === "idle") {
+      html.push('<button class="btn primary play" type="button" data-play>Play</button>');
+    } else if (howStage === "names") {
+      html.push('<div class="field"><input id="playerName" placeholder="Name" maxlength="24" autocomplete="off" enterkeyhint="done">' +
+        '<button class="btn ghost small" type="button" data-add-player>Add</button></div>' +
+        '<div class="player-list" id="playerList"></div>');
+      html.push('<button class="btn primary play" type="button" data-draw' +
+        (state.players.length < 4 ? " disabled" : "") + ">Draw the teams</button>");
+    }
+
+    html.push('<div class="chip-row">' +
+      '<span class="mini-chip"><b>' + PUBS.length + "</b>pubs</span>" +
+      '<span class="mini-chip"><b>' + challengeStops().length + "</b>shot pubs</span>" +
+      '<span class="mini-chip"><b>' + PHOTOS.length + "</b>photos</span>" +
+      "</div>");
+
+    html.push('<div class="how3">' + RULES.steps.map((step) =>
+      '<div class="how3-row"><span class="how3-ico">' + step.icon + "</span><span>" + esc(step.text) + "</span></div>"
+    ).join("") + "</div>");
+
+    html.push('<details class="fold"><summary>How it works</summary><div class="fold-body">' +
+      '<div class="points">' + RULES.pointRows.map((row) =>
+        '<div class="point-row"><span class="point-badge ' + (row.tone || "") + '">' + esc(row.badge) + "</span>" +
+        '<div class="point-copy"><b>' + esc(row.label) + "</b><span>" + esc(row.note) + "</span></div></div>"
+      ).join("") + "</div>" +
+      '<div class="route-list" style="margin-top:18px">' + PUBS.map((stop, i) =>
+        '<div class="route-row"><span class="route-n">' + (i + 1) + "</span>" +
+        '<div class="route-main"><b>' + esc(stop.name) + "</b><span>" + esc(stop.drink) + "</span></div>" +
+        (stop.challenge ? '<span class="route-tag">' + esc(stop.challenge) + "</span>" : "") + "</div>"
+      ).join("") + "</div>" +
+      '<div class="prose">' + RULES.prose.map((line) => "<p>" + esc(line) + "</p>").join("") + "</div>" +
+      "</div></details>");
+
+    html.push("</div>");
     body.innerHTML = html.join("");
     renderPlayerList();
     if (typed && $("#playerName")) $("#playerName").value = typed;
-    const startBtn = $("[data-start]", body);
-    if (startBtn) startBtn.disabled = !isDrawn();
   }
 
   function renderPlayerList() {
@@ -1743,6 +1734,8 @@ const drawRules = DATA.drawRules;
     const tab = hit("data-view");
     if (tab && tab.dataset.view) { setView(tab.dataset.view); return; }
 
+    if (hit("data-play")) { howStage = "names"; renderHow(); const f = $("#playerName"); if (f) f.focus(); return; }
+
     if (hit("data-add-player")) { addPlayer(); return; }
 
     const rm = hit("data-remove-player");
@@ -1764,7 +1757,7 @@ const drawRules = DATA.drawRules;
 
     if (hit("data-draw")) {
       const drawn = DATA.drawTeams();
-      if (drawn) { renderAll(); toast("Teams drawn. " + drawn.length + " of them."); }
+      if (drawn) { howStage = "idle"; renderAll(); toast("Teams drawn. " + drawn.length + " of them."); }
       else toast("Four players at least. Get the others on the list first.");
       return;
     }
