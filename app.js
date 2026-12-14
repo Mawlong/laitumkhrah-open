@@ -17,9 +17,9 @@
   const BARS = [
     { name: "The Pitch", drink: ["Bottled beer", "Cider", "Gin and tonic", "Rum and coke", "Whiskey sour"] },
     { name: "Poinisuk", drink: ["Whiskey", "Vodka", "Rum", "Gin", "Tequila"] },
-    { name: "The Yeastern Civilization", drink: ["Craft beer", "Pale ale", "Stout", "Lager", "Wheat beer", "IPA"] },
-    { name: "Deja Vu", shot: true, drink: ["One shot of tequila"] },
-    { name: "Stairway 66", drink: ["Rum and coke", "Whiskey and coke", "Vodka cranberry", "Gin and tonic", "Lager"] },
+    { name: "Rooftop Bar", drink: ["Craft beer", "Pale ale", "Stout", "Lager", "Wheat beer", "IPA"] },
+    { name: "Fusion Bar", shot: true, drink: ["One shot of tequila"] },
+    { name: "Stairway 61", drink: ["Rum and coke", "Whiskey and coke", "Vodka cranberry", "Gin and tonic", "Lager"] },
     { name: "Roma", shot: true, drink: ["One shot of whiskey"] }
   ];
 
