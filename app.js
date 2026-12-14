@@ -340,7 +340,7 @@ function createDataLayer() {
 
   async function postTeams() {
     if (!wire.ok || !state.roomId || !state.teams.length) return false;
-    const palette = ["#E8384F", "#3B82F6", "#22C55E", "#F5C451"];
+    const palette = ["#E8384F", "#3B82F6", "#22C55E", "#E8B84B"];
     const rows = await wire.rest("teams", {
       method: "POST",
       headers: { Prefer: "return=representation" },
@@ -805,7 +805,7 @@ const drawRules = DATA.drawRules;
       E: "#0B1226",
       M: "#8A4A3A",
       c: shade(persona.colour, 0.55),
-      w: "#F4C452"
+      w: "#E8B84B"
     };
   }
 
@@ -908,7 +908,7 @@ const drawRules = DATA.drawRules;
     ctx.strokeStyle = "#05070F";
     ctx.lineWidth = 14;
     ctx.strokeRect(inset, inset, W - inset * 2, H - inset * 2);
-    ctx.strokeStyle = "#F4C452";
+    ctx.strokeStyle = "#E8B84B";
     ctx.lineWidth = 6;
     ctx.strokeRect(inset + 12, inset + 12, W - (inset + 12) * 2, H - (inset + 12) * 2);
     const studs = [[inset + 12, inset + 12], [W - inset - 12, inset + 12], [inset + 12, H - inset - 12], [W - inset - 12, H - inset - 12]];
@@ -939,7 +939,7 @@ const drawRules = DATA.drawRules;
 
     pixelFrame(ctx, W, H, 34);
 
-    pixelText(ctx, "THE LAITUMKHRAH OPEN", W / 2, 118, 26, "#F4C452");
+    pixelText(ctx, "THE LAITUMKHRAH OPEN", W / 2, 118, 26, "#E8B84B");
 
     /* avatar panel */
     ctx.fillStyle = "#123524";
@@ -961,7 +961,7 @@ const drawRules = DATA.drawRules;
       pixelText(ctx, stat.key, 210, y, 16, "#C4D2EE", "left");
       for (let s = 0; s < 5; s++) {
         const x = 430 + s * 90;
-        ctx.fillStyle = s < stat.v ? "#F4C452" : "#1A2744";
+        ctx.fillStyle = s < stat.v ? "#E8B84B" : "#1A2744";
         ctx.fillRect(x, y - 13, 76, 26);
         ctx.strokeStyle = "#05070F";
         ctx.lineWidth = 4;
@@ -973,7 +973,7 @@ const drawRules = DATA.drawRules;
 
     pixelText(ctx, "ORDERS " + player.answers.beer.toUpperCase() + " · CLOSES ON " + player.answers.drink.toUpperCase(), W / 2, 1090, 13, "#C4D2EE");
 
-    ctx.fillStyle = "#F4C452";
+    ctx.fillStyle = "#E8B84B";
     ctx.fillRect(W / 2 - 120, 1140, 240, 4);
 
     pixelText(ctx, player.name.toUpperCase(), W / 2, 1196, 14, "#F2F6FF");
@@ -1142,14 +1142,14 @@ const drawRules = DATA.drawRules;
     ctx.strokeStyle = "#0A1526";
     ctx.lineWidth = 10;
     ctx.strokeRect(frame.photo.x - 5, frame.photo.y - 5, frame.photo.w + 10, frame.photo.h + 10);
-    ctx.strokeStyle = "#F4C452";
+    ctx.strokeStyle = "#E8B84B";
     ctx.lineWidth = 4;
     ctx.strokeRect(frame.photo.x - 12, frame.photo.y - 12, frame.photo.w + 24, frame.photo.h + 24);
 
     pixelText(ctx, "THE LAITUMKHRAH OPEN", W / 2, frame.head, frame.headSize, "#FFFDF6");
-    pixelText(ctx, "CHRISTMAS PUB CRAWL", W / 2, frame.sub, frame.subSize, "#F4C452");
+    pixelText(ctx, "CHRISTMAS PUB CRAWL", W / 2, frame.sub, frame.subSize, "#E8B84B");
 
-    ctx.fillStyle = "#F4C452";
+    ctx.fillStyle = "#E8B84B";
     ctx.fillRect(W / 2 - 70, frame.rule, 140, 5);
     ctx.fillStyle = "#E8384F";
     ctx.fillRect(W / 2 + 86, frame.rule - 4, 14, 14);
@@ -1561,17 +1561,17 @@ const drawRules = DATA.drawRules;
     ctx.fillStyle = "#07190F";
     ctx.fillRect(0, 0, W, H);
 
-    pixelText(ctx, "THE LAITUMKHRAH OPEN", W / 2, 70, 30, "#F5C451");
+    pixelText(ctx, "THE LAITUMKHRAH OPEN", W / 2, 70, 30, "#E8B84B");
     pixelText(ctx, "THE NIGHT IN PICTURES", W / 2, 116, 15, "rgba(255,247,234,.55)");
 
     ranked.forEach((row, i) => {
       const y = 178 + i * 36;
       ctx.font = "600 25px ui-sans-serif, -apple-system, sans-serif";
       ctx.textAlign = "left";
-      ctx.fillStyle = i === 0 ? "#F4C452" : "#FFF7EA";
+      ctx.fillStyle = i === 0 ? "#E8B84B" : "#E8E9E7";
       ctx.fillText((i + 1) + "  " + row.team.name, 60, y);
       ctx.textAlign = "right";
-      ctx.fillStyle = "#FFF7EA";
+      ctx.fillStyle = "#E8E9E7";
       ctx.fillText(row.points + " pts", W - 60, y);
     });
 
@@ -1719,13 +1719,13 @@ const drawRules = DATA.drawRules;
     ctx.translate(W / 2 - cam.x * cam.z, H / 2 - cam.y * cam.z);
     ctx.scale(cam.z, cam.z);
 
-    ctx.fillStyle = "rgba(255,255,255,.06)";
+    ctx.fillStyle = "rgba(255,255,255,.10)";
     for (let x = 40; x < MAP.w; x += 56) {
       for (let y = 40; y < MAP.h; y += 56) {
         ctx.fillRect(x, y, 2, 2);
       }
     }
-    ctx.strokeStyle = "rgba(255,255,255,.05)";
+    ctx.strokeStyle = "rgba(255,255,255,.07)";
     ctx.lineWidth = 12;
     [90, 250, 410, 570, 730, 890, 1050].forEach((y, i) => {
       ctx.beginPath();
@@ -1750,7 +1750,7 @@ const drawRules = DATA.drawRules;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.setLineDash([2, 14]);
-    ctx.strokeStyle = "rgba(255,255,255,.18)";
+    ctx.strokeStyle = "rgba(255,255,255,.30)";
     ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.moveTo(NODES[0].x, NODES[0].y);
@@ -1775,10 +1775,10 @@ const drawRules = DATA.drawRules;
       if (unlocked || isNext) {
         ctx.beginPath();
         ctx.arc(node.x, node.y, isHere ? 15 : 12, 0, Math.PI * 2);
-        ctx.fillStyle = done ? "#F5C451" : unlocked ? "rgba(245,196,81,.22)" : "rgba(255,255,255,.06)";
+        ctx.fillStyle = done ? "#E8B84B" : unlocked ? "rgba(245,196,81,.22)" : "rgba(255,255,255,.06)";
         ctx.fill();
         ctx.lineWidth = 3;
-        ctx.strokeStyle = done ? "#F5C451" : unlocked ? "rgba(245,196,81,.9)" : "rgba(255,255,255,.28)";
+        ctx.strokeStyle = done ? "#E8B84B" : unlocked ? "rgba(245,196,81,.9)" : "rgba(255,255,255,.28)";
         ctx.stroke();
         if (done) {
           ctx.strokeStyle = "#0A0F1C";
@@ -1792,10 +1792,10 @@ const drawRules = DATA.drawRules;
       } else {
         ctx.beginPath();
         ctx.arc(node.x, node.y, 7, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(255,255,255,.10)";
+        ctx.fillStyle = "rgba(255,255,255,.14)";
         ctx.fill();
         ctx.lineWidth = 2;
-        ctx.strokeStyle = "rgba(255,255,255,.22)";
+        ctx.strokeStyle = "rgba(255,255,255,.32)";
         ctx.stroke();
       }
 
@@ -1810,7 +1810,7 @@ const drawRules = DATA.drawRules;
         ctx.shadowColor = "rgba(0,0,0,.85)";
         ctx.shadowBlur = 8 * k;
         ctx.font = (isHere ? "700 " : "600 ") + Math.round((isHere ? 15 : 13.5) * k) + "px ui-sans-serif, -apple-system, sans-serif";
-        ctx.fillStyle = isHere ? "#FFF7EA" : "rgba(255,247,234,.80)";
+        ctx.fillStyle = isHere ? "#E8E9E7" : "rgba(255,247,234,.80)";
         const nameY = node.y + (below ? 22 : -20) * k;
         ctx.fillText(PUBS[i].short, node.x, nameY);
         if (isHere && PUBS[i].challenge) {
@@ -1881,10 +1881,10 @@ const drawRules = DATA.drawRules;
         ctx.fillRect(0, 0, W, H);
         const px = 48, py = 48, pw = W - 96, ph = 1010;
         drawCover(ctx, img, px, py, pw, ph);
-        ctx.strokeStyle = "#F5C451";
+        ctx.strokeStyle = "#E8B84B";
         ctx.lineWidth = 6;
         ctx.strokeRect(px - 6, py - 6, pw + 12, ph + 12);
-        pixelText(ctx, "THE LAITUMKHRAH OPEN", W / 2, 1128, 24, "#F5C451");
+        pixelText(ctx, "THE LAITUMKHRAH OPEN", W / 2, 1128, 24, "#E8B84B");
         ctx.font = "600 40px ui-sans-serif, -apple-system, sans-serif";
         ctx.fillStyle = "#F2F6FF";
         ctx.textAlign = "center";

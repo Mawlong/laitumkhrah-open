@@ -1057,5 +1057,4 @@ body.stage-tight .land { padding-top: 12vh; }
 .pick.is-won { border-color: var(--line-strong) !important; color: var(--ink) !important; }
 
 /* the map card fills what is left of the screen under the flat tab bar */
-#view-map .map-card, .map-card { height: calc(100dvh - 176px) !important; }
-.map-card canvas { border-radius: var(--radius) !important; }
+#view-map .map-wrap { height: calc(100dvh - 178px) !important; }
