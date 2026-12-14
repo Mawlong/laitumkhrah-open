@@ -1305,10 +1305,6 @@ const drawRules = DATA.drawRules;
       '<span class="mini-chip"><i class="mc-ico">' + ICON.photo + "</i><b>" + PHOTOS.length + "</b>photos</span>" +
       "</div>");
 
-    html.push('<div class="how3">' + RULES.steps.map((step) =>
-      '<div class="how3-row"><span class="how3-ico">' + step.icon + "</span><span>" + esc(step.text) + "</span></div>"
-    ).join("") + "</div>");
-
     html.push('<details class="fold"><summary>How it works</summary><div class="fold-body">' +
       '<div class="points">' + RULES.pointRows.map((row) =>
         '<div class="point-row"><span class="point-badge ' + (row.tone || "") + '">' + esc(row.badge) + "</span>" +

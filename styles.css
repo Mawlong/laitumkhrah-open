@@ -851,3 +851,12 @@ body.on-landing .land-line { color: var(--dim); text-shadow: none; }
   .hero-shot { height: 380px; }
   .land { max-width: 620px; margin: 0 auto; }
 }
+
+
+/* ---- critique pass: fewer things, bigger type where the night is dark ---- */
+.map-head { justify-content: flex-end; margin-bottom: 10px; }
+.map-hint { font-size: 13.5px; color: var(--dim); margin-top: 14px; }
+.board-note { font-size: 13px; color: var(--dim); }
+.room-line { font-size: 13.5px; }
+.mini-chip { font-size: 11px; }
+.how3 { display: none; }
