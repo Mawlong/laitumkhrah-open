@@ -533,3 +533,7 @@ body.on-landing .brand-text { display: none; }
 .intro-dots .dot { width: 7px; height: 7px; border-radius: 999px; background: rgba(255, 255, 255, .18); }
 .intro-dots .dot.is-on { background: var(--gold); width: 20px; }
 .intro-dots .dot.is-done { background: rgba(245, 196, 81, .45); }
+
+/* nothing to navigate to before the game starts */
+body.on-landing .tabs { display: none; }
+body.on-landing #main { padding-bottom: 24px; }
