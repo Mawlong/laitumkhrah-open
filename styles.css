@@ -914,3 +914,6 @@ body.stage-tight .join-card { margin-top: 0; }
   body.on-landing .swipe-text { font-size: 17px; }
   body.on-landing .ornaments { right: calc(50% - 470px); top: 42%; }
 }
+
+/* stage overrides win over the splash rules above: room code and join are just the card */
+body.stage-tight .hero-shot { display: none; }
