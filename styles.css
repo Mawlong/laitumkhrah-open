@@ -34,6 +34,8 @@ body{
   -webkit-font-smoothing:antialiased;
   min-height:100vh;
   overflow-x:hidden;
+  /* a reserved strip at the foot of the page so the toast never sits on text */
+  padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px));
 }
 
 /* star field */
@@ -524,7 +526,6 @@ button{font:inherit;color:inherit}
   box-shadow:var(--shadow);padding:12px 14px;max-width:88vw;
   animation:toastIn .18s steps(2) both;
 }
-.toast.is-top{bottom:auto;top:calc(var(--toast-top,96px) + env(safe-area-inset-top,0px))}
 .mtag.is-burnt{background:rgba(240,69,92,.22);color:#FFB3BF}
 .toast[hidden]{display:none}
 @keyframes toastIn{

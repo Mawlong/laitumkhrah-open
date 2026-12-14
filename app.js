@@ -223,27 +223,22 @@
 
   let toastTimer = null;
 
-  /* Keep the toast at the bottom of the viewport, above the safe area, and
-     clear of any control or the photo frame it would otherwise cover. */
+  /* The toast lives in a reserved strip at the foot of the viewport, above the
+     safe area, so it never lands on a heading or on the text being read. It
+     only lifts further when a bottom sheet would otherwise cover it. */
   function placeToast(node) {
     const vh = window.innerHeight || 640;
     let need = 14;
     const overlay = document.querySelector(".overlay:not([hidden])");
     if (overlay) {
       const sheet = overlay.querySelector(".sheet");
-      if (sheet) need = Math.max(need, vh - sheet.getBoundingClientRect().top + 12);
+      if (sheet) {
+        need = Math.max(need, vh - sheet.getBoundingClientRect().top + 12);
+        /* never let a tall sheet push the toast up onto the heading block */
+        need = Math.min(need, Math.round(vh * 0.4));
+      }
     }
-    /* On the photo screen the frame runs to the bottom of the viewport, so
-       dock the toast under the tabs instead of over the photo. */
-    const onPhoto = document.querySelector("#view-photo.is-active");
-    const isTop = Boolean(onPhoto) && !overlay;
-    node.classList.toggle("is-top", isTop);
     node.style.setProperty("--toast-bottom", Math.round(need) + "px");
-    if (isTop) {
-      const tabs = document.querySelector(".tabs");
-      const top = tabs ? tabs.getBoundingClientRect().bottom + 8 : 96;
-      node.style.setProperty("--toast-top", Math.round(top) + "px");
-    }
   }
 
   function toast(message) {
