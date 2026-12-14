@@ -101,7 +101,7 @@ function createDataLayer() {
   let state = load();
 
   function blank() {
-    return { players: [], teams: [], teamSize: 2, drawn: false, photos: [], rules: [], hole: 0 };
+    return { room: null, players: [], teams: [], teamSize: 2, drawn: false, photos: [], rules: [], hole: 0 };
   }
 
   function load() {
@@ -241,15 +241,26 @@ function createDataLayer() {
   /* ---- the five things a screen may ask for ---- */
 
   return {
-    /* reads */
-    pubs: () => PUBS.slice(),
-    rulePool: () => RULE_POOL.slice(),
-    photoList: () => PHOTOS.slice(),
-    night: () => state,
-    entries: () => state.photos.slice(),
+    /* ---- reads ---- */
+    getPubs: () => PUBS.slice(),
+    getRulePool: () => RULE_POOL.slice(),
+    getPhotoList: () => PHOTOS.slice(),
+    getNight: () => state,
+    listEntries: () => state.photos.slice(),
+    getRoom: () => state.room || null,
 
-    /* writes */
-    record: function (entry) {
+    /* ---- rooms ---- */
+    /* Local stand-in for the Supabase room: the code is kept on the device and
+       the night stays playable offline. Swap this body for the Supabase call. */
+    joinRoom: function (code) {
+      const clean = String(code || "").trim().toUpperCase().slice(0, 6);
+      state.room = clean || null;
+      persist();
+      return state.room;
+    },
+
+    /* ---- writes ---- */
+    recordEntry: function (entry) {
       const existing = photoOf(entry.kind, entry);
       if (existing) state.photos = state.photos.filter((p) => p !== existing);
       const record = Object.assign({ id: uid(), at: Date.now(), src: null }, entry);
@@ -323,8 +334,8 @@ function createDataLayer() {
 const DATA = createDataLayer();
 
 /* the static content, read once through the layer */
-const PUBS = DATA.pubs();
-const PHOTOS = DATA.photoList();
+const PUBS = DATA.getPubs();
+const PHOTOS = DATA.getPhotoList();
 
 /* the derived helpers, under the names the screens already use */
 const teamPoints = DATA.teamPoints;
@@ -513,7 +524,7 @@ const drawRules = DATA.drawRules;
     const band = BEER_BANDS[answers.beers] || BEER_BANDS[3];
     const whisky = WHISKEY_BANDS[answers.whiskey] || WHISKEY_BANDS.any;
 
-    const taken = DATA.night().players.map((p) => p.persona && p.persona.nick).filter(Boolean);
+    const taken = DATA.getNight().players.map((p) => p.persona && p.persona.nick).filter(Boolean);
     const pool = NICKNAMES.filter((n) => taken.indexOf(n) === -1);
     const source = pool.length ? pool : NICKNAMES;
     const nick = source[seed % source.length];
@@ -977,8 +988,8 @@ const drawRules = DATA.drawRules;
       $("#brandSub").textContent = "Christmas pub crawl";
       return;
     }
-    bar.innerHTML = DATA.night().teams.map((t, i) => {
-      const pics = DATA.entries().filter((p) => p.team === t.id).length;
+    bar.innerHTML = DATA.getNight().teams.map((t, i) => {
+      const pics = DATA.listEntries().filter((p) => p.team === t.id).length;
       return '<button class="chip" type="button" data-team="' + t.id + '">' +
         '<span class="dot" style="background:' + teamColour(i) + '"></span>' +
         '<span class="name">' + esc(t.name) + "</span>" +
@@ -990,7 +1001,7 @@ const drawRules = DATA.drawRules;
     pill.textContent = isComplete() ? "Full time" : "Stop " + (currentHoleIndex() + 1) + " / " + PUBS.length;
     $("#brandSub").textContent = isComplete() ? "Full time" : "Christmas pub crawl";
     if (animate) {
-      DATA.night().teams.forEach((t) => {
+      DATA.getNight().teams.forEach((t) => {
         const pts = teamPoints(t.id);
         if (lastPoints[t.id] !== undefined && lastPoints[t.id] !== pts) {
           const chip = $('[data-team="' + t.id + '"]', bar);
@@ -999,7 +1010,7 @@ const drawRules = DATA.drawRules;
       });
     }
     const next = {};
-    DATA.night().teams.forEach((t) => { next[t.id] = teamPoints(t.id); });
+    DATA.getNight().teams.forEach((t) => { next[t.id] = teamPoints(t.id); });
     lastPoints = next;
   }
 
@@ -1043,7 +1054,7 @@ const drawRules = DATA.drawRules;
     if (!drawn) {
       html.push('<div class="card section-gap funnel-step">' +
         '<div class="funnel-head"><span class="funnel-title">1 · Add the players</span>' +
-        '<span class="funnel-title">' + DATA.night().players.length + " on the list</span></div>" +
+        '<span class="funnel-title">' + DATA.getNight().players.length + " on the list</span></div>" +
         '<div class="field"><input id="playerName" placeholder="Name" maxlength="24" autocomplete="off" enterkeyhint="done">' +
         '<button class="btn primary small" type="button" data-add-player>Add</button></div>' +
         '<div class="player-list" id="playerList"></div></div>');
@@ -1051,8 +1062,8 @@ const drawRules = DATA.drawRules;
       html.push('<div class="card section-gap funnel-step">' +
         '<div class="funnel-head"><span class="funnel-title">2 · Draw the teams</span></div>' +
         '<div class="seg" id="sizeSeg">' +
-        '<button class="seg-btn' + (DATA.night().teamSize === 2 ? " is-active" : "") + '" type="button" data-size="2">Teams of 2</button>' +
-        '<button class="seg-btn' + (DATA.night().teamSize === 3 ? " is-active" : "") + '" type="button" data-size="3">Teams of 3</button>' +
+        '<button class="seg-btn' + (DATA.getNight().teamSize === 2 ? " is-active" : "") + '" type="button" data-size="2">Teams of 2</button>' +
+        '<button class="seg-btn' + (DATA.getNight().teamSize === 3 ? " is-active" : "") + '" type="button" data-size="3">Teams of 3</button>' +
         "</div>" +
         '<button class="btn ghost" type="button" data-draw>Draw the teams</button></div>');
 
@@ -1062,7 +1073,7 @@ const drawRules = DATA.drawRules;
         '<div class="funnel-head"><span class="funnel-title">Night in progress</span>' +
         '<span class="funnel-title">' + (isComplete() ? "Full time" : "Stop " + (currentHoleIndex() + 1) + " of " + PUBS.length) + "</span></div>" +
         '<div class="teams-preview" style="margin-top:12px">' +
-        DATA.night().teams.map((t) =>
+        DATA.getNight().teams.map((t) =>
           '<div class="team-line"><b>' + esc(t.name) + "</b><span>" + esc(teamNames(t)) + "</span></div>"
         ).join("") + "</div>" +
         '<button class="btn primary" style="margin-top:14px" type="button" data-open-map>Open the map</button>' +
@@ -1089,11 +1100,11 @@ const drawRules = DATA.drawRules;
   function renderPlayerList() {
     const list = $("#playerList");
     if (!list) return;
-    if (!DATA.night().players.length) {
+    if (!DATA.getNight().players.length) {
       list.innerHTML = '<p class="lede" style="margin:0">Nobody yet. Add the first name.</p>';
       return;
     }
-    list.innerHTML = DATA.night().players.map((p) =>
+    list.innerHTML = DATA.getNight().players.map((p) =>
       '<button class="player-chip" type="button" data-show-card="' + p.id + '">' +
       '<canvas width="26" height="26" data-avatar="' + p.id + '"></canvas>' + esc(p.persona.nick) +
       '<span class="pc-x" data-remove-player="' + p.id + '" role="button" aria-label="Remove">×</span></button>'
@@ -1110,10 +1121,10 @@ const drawRules = DATA.drawRules;
     const body = $("#pubBody");
     const i = Math.min(Math.max(pubIndex, 0), PUBS.length - 1);
     const stop = PUBS[i];
-    const isNow = i === DATA.night().hole;
+    const isNow = i === DATA.getNight().hole;
     const firstLook = ruleShownFor !== i;
     ruleShownFor = i;
-    const missing = DATA.night().teams.filter((t) => !photoOf("round", { pub: i, team: t.id }));
+    const missing = DATA.getNight().teams.filter((t) => !photoOf("round", { pub: i, team: t.id }));
 
     body.innerHTML =
       '<div class="pub-hero">' +
@@ -1145,18 +1156,18 @@ const drawRules = DATA.drawRules;
     const stop = PUBS[i];
     const rows = [];
 
-    DATA.night().teams.forEach((t) => {
+    DATA.getNight().teams.forEach((t) => {
       rows.push('<button class="label-row" type="button" data-capture="round" data-pub="' + i + '" data-team="' + t.id + '">' +
         '<span class="lb-main">Our round</span><span class="lb-sub">' + esc(t.name) + " · the pub is done</span></button>");
     });
     if (stop.challenge) {
-      DATA.night().teams.forEach((t) => {
+      DATA.getNight().teams.forEach((t) => {
         rows.push('<button class="label-row shot" type="button" data-capture="shot" data-pub="' + i + '" data-team="' + t.id + '">' +
           '<span class="lb-main">The shot</span><span class="lb-sub">' + esc(t.name) + " won it · +" + POINTS.shotChallenge + "</span></button>");
       });
     }
-    DATA.night().teams.forEach((t) => {
-      const other = DATA.night().teams.filter((x) => x.id !== t.id)[0];
+    DATA.getNight().teams.forEach((t) => {
+      const other = DATA.getNight().teams.filter((x) => x.id !== t.id)[0];
       rows.push('<button class="label-row broke" type="button" data-capture="break" data-pub="' + i + '" data-team="' + t.id + '"' +
         (other ? ' data-against="' + other.id + '"' : "") + ">" +
         '<span class="lb-main">Rule break</span><span class="lb-sub">caught by ' + esc(t.name) + " · +" + POINTS.break + "</span></button>");
@@ -1172,7 +1183,7 @@ const drawRules = DATA.drawRules;
   /* ---------------- roll ---------------- */
 
   function photoThumb(p, small) {
-    const team = DATA.night().teams.filter((t) => t.id === p.team)[0];
+    const team = DATA.getNight().teams.filter((t) => t.id === p.team)[0];
     return '<figure class="shot' + (small ? " small" : "") + '">' +
       (p.src ? '<img src="' + p.src + '" alt="' + esc(photoLabel(p, team)) + '">' : '<div class="shot-empty">no image</div>') +
       '<figcaption>' + esc(photoLabel(p, team)) + "</figcaption></figure>";
@@ -1187,20 +1198,20 @@ const drawRules = DATA.drawRules;
     const html = [];
     html.push('<div class="roll-head"><div class="eyebrow">The roll</div>' +
       '<button class="ghost-btn" type="button" data-view="tally">Tally</button></div>');
-    html.push('<div class="tally-strip">' + DATA.night().teams.map((t, i) =>
+    html.push('<div class="tally-strip">' + DATA.getNight().teams.map((t, i) =>
       '<div class="tally-chip"><span class="dot" style="background:' + teamColour(i) + '"></span>' +
       '<b>' + teamPoints(t.id) + "</b><span>" + esc(t.name) + "</span></div>"
     ).join("") + "</div>");
 
     const groups = [];
     PUBS.forEach((stop, i) => {
-      const shots = DATA.entries().filter((p) => p.pub === i);
+      const shots = DATA.listEntries().filter((p) => p.pub === i);
       if (shots.length) {
         groups.push('<div class="roll-group"><div class="roll-title">' + esc(stop.short) + "</div>" +
           '<div class="shot-grid">' + shots.map((p) => photoThumb(p)).join("") + "</div></div>");
       }
     });
-    const loose = DATA.entries().filter((p) => p.pub == null);
+    const loose = DATA.listEntries().filter((p) => p.pub == null);
     if (loose.length) {
       groups.push('<div class="roll-group"><div class="roll-title">Photo list and the night</div>' +
         '<div class="shot-grid">' + loose.map((p) => photoThumb(p)).join("") + "</div></div>");
@@ -1226,7 +1237,7 @@ const drawRules = DATA.drawRules;
 
   function photoRowsHTML() {
     return PHOTOS.map((item, i) => {
-      const chips = DATA.night().teams.map((t, n) => {
+      const chips = DATA.getNight().teams.map((t, n) => {
         const got = !!photoOf("list", { item: i, team: t.id });
         return '<button class="ph-chip' + (got ? " is-on" : "") + '" type="button" data-capture="list" data-team="' + t.id +
           '" data-item="' + i + '" style="--tone:' + teamColour(n) + '" aria-label="' + esc(t.name + " · " + item) + '">' +
@@ -1251,14 +1262,14 @@ const drawRules = DATA.drawRules;
     body.innerHTML =
       '<div class="pub-hero"><div class="eyebrow">' + (isComplete() ? "Full time" : "So far") + "</div>" +
       "<h1>" + (tie ? "Level at the top" : esc(top.team.name) + " leads") + "</h1>" +
-      '<p class="lede">' + DATA.entries().length + " pictures on the roll.</p></div>" +
+      '<p class="lede">' + DATA.listEntries().length + " pictures on the roll.</p></div>" +
       '<div class="card section-gap"><div class="eyebrow">The count</div>' +
       '<div class="board" style="margin-top:12px">' + boardRows() + "</div></div>" +
       '<div class="card section-gap"><div class="eyebrow">The night card</div>' +
       '<canvas id="scoreCanvas" class="night-card" aria-label="The night in pictures"></canvas>' +
       '<div class="sheet-row"><button class="btn primary" id="saveScore" type="button">Save the card</button></div></div>' +
       '<div class="card section-gap"><div class="eyebrow">Shot of the night · +' + POINTS.night + "</div>" +
-      '<div class="pick-row">' + DATA.night().teams.map((t) =>
+      '<div class="pick-row">' + DATA.getNight().teams.map((t) =>
         '<button class="pick' + (photoOf("night", { team: t.id }) ? " is-won" : "") + '" type="button" data-capture="night" data-team="' + t.id + '">' +
         esc(t.name) + "</button>").join("") + "</div></div>" +
       '<div class="pub-actions"><button class="btn ghost" type="button" data-view="roll">Back to the roll</button>' +
@@ -1286,7 +1297,7 @@ const drawRules = DATA.drawRules;
     const cols = 3;
     const cell = 300;
     const gap = 24;
-    const rows = Math.max(1, Math.ceil(DATA.entries().length / cols));
+    const rows = Math.max(1, Math.ceil(DATA.listEntries().length / cols));
     const H = 340 + rows * (cell + 52);
     canvas.width = W;
     canvas.height = H;
@@ -1309,7 +1320,7 @@ const drawRules = DATA.drawRules;
     });
 
     const top = 340;
-    DATA.entries().forEach((p, i) => {
+    DATA.listEntries().forEach((p, i) => {
       const col = i % cols;
       const row = Math.floor(i / cols);
       const x = 60 + col * (cell + gap);
@@ -1328,7 +1339,7 @@ const drawRules = DATA.drawRules;
       } else {
         pixelText(ctx, "NO PHOTO", x + cell / 2, y + cell / 2, 11, "rgba(242,246,255,.35)");
       }
-      const team = DATA.night().teams.filter((t) => t.id === p.team)[0];
+      const team = DATA.getNight().teams.filter((t) => t.id === p.team)[0];
       ctx.textAlign = "left";
       ctx.font = "500 17px ui-sans-serif, -apple-system, sans-serif";
       ctx.fillStyle = "rgba(242,246,255,.7)";
@@ -1460,7 +1471,7 @@ const drawRules = DATA.drawRules;
       ctx.stroke();
     });
 
-    const here = Math.min(DATA.night().hole, PUBS.length - 1);
+    const here = Math.min(DATA.getNight().hole, PUBS.length - 1);
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.setLineDash([2, 14]);
@@ -1481,10 +1492,10 @@ const drawRules = DATA.drawRules;
     ctx.stroke();
 
     NODES.forEach((node, i) => {
-      const unlocked = i <= DATA.night().hole;
+      const unlocked = i <= DATA.getNight().hole;
       const isHere = i === currentHoleIndex() && !isComplete();
-      const isNext = i === DATA.night().hole + 1;
-      const done = pubDone(i) || (i < DATA.night().hole && unlocked);
+      const isNext = i === DATA.getNight().hole + 1;
+      const done = pubDone(i) || (i < DATA.getNight().hole && unlocked);
 
       if (unlocked || isNext) {
         ctx.beginPath();
@@ -1551,8 +1562,8 @@ const drawRules = DATA.drawRules;
   }
 
   function goToStop(index) {
-    if (index > DATA.night().hole) {
-      if (index > DATA.night().hole + 1) { toast("That pub is further down the route."); return; }
+    if (index > DATA.getNight().hole) {
+      if (index > DATA.getNight().hole + 1) { toast("That pub is further down the route."); return; }
       const from = { x: marker.x, y: marker.y };
       DATA.setHole(index);
       renderChrome(true);
@@ -1572,6 +1583,48 @@ const drawRules = DATA.drawRules;
   /* ==========================================================================
      Photos
      ========================================================================== */
+
+  function pubLineFor(record) {
+    if (record.pub != null && PUBS[record.pub]) return PUBS[record.pub].name + " · Laitumkhrah, Shillong";
+    return "The Laitumkhrah Open · Christmas pub crawl";
+  }
+
+  /* The picture gets the night's frame before it is stored, so the roll and the
+     shared card already look like the game. */
+  function frameCapture(dataUrl, label, sub) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const W = 1080;
+        const H = 1350;
+        const canvas = document.createElement("canvas");
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#080B14";
+        ctx.fillRect(0, 0, W, H);
+        const px = 48, py = 48, pw = W - 96, ph = 1010;
+        drawCover(ctx, img, px, py, pw, ph);
+        ctx.strokeStyle = "#F5C451";
+        ctx.lineWidth = 6;
+        ctx.strokeRect(px - 6, py - 6, pw + 12, ph + 12);
+        pixelText(ctx, "THE LAITUMKHRAH OPEN", W / 2, 1128, 24, "#F5C451");
+        ctx.font = "600 40px ui-sans-serif, -apple-system, sans-serif";
+        ctx.fillStyle = "#F2F6FF";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(label).slice(0, 34), W / 2, 1196);
+        pixelText(ctx, String(sub).toUpperCase().slice(0, 44), W / 2, 1252, 13, "rgba(196,210,238,.7)");
+        try {
+          resolve(canvas.toDataURL("image/jpeg", 0.72));
+        } catch (err) {
+          resolve(dataUrl);
+        }
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+  }
 
   function askPhoto(context) {
     if (!isDrawn()) { toast("Draw the teams first."); return; }
@@ -1600,13 +1653,16 @@ const drawRules = DATA.drawRules;
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const src = compressPhoto(img);
-        const record = DATA.record({
+        const record = DATA.recordEntry({
           kind: context.kind, pub: context.pub, team: context.team,
           against: context.against, item: context.item
         });
-        DATA.setSrc(record.id, src);
-        afterShot(context);
+        const team = DATA.getNight().teams.filter((t) => t.id === context.team)[0];
+        frameCapture(compressPhoto(img), photoLabel(record, team), pubLineFor(record))
+          .then((framed) => {
+            DATA.setSrc(record.id, framed);
+            afterShot(context);
+          });
       };
       img.onerror = () => toast("That photo did not open. Try again.");
       img.src = String(reader.result);
@@ -1620,7 +1676,7 @@ const drawRules = DATA.drawRules;
     if ($("#view-pub").classList.contains("is-active")) renderPub();
     if ($("#view-roll").classList.contains("is-active")) renderRoll();
     if ($("#view-tally").classList.contains("is-active")) renderTally();
-    const team = DATA.night().teams.filter((t) => t.id === context.team)[0];
+    const team = DATA.getNight().teams.filter((t) => t.id === context.team)[0];
     const worth = { round: POINTS.round, shot: POINTS.shotChallenge, break: POINTS.break, list: POINTS.list, night: POINTS.night }[context.kind] || 0;
     toast((team ? team.name : "Logged") + " · +" + worth);
   }
@@ -1633,7 +1689,7 @@ const drawRules = DATA.drawRules;
     const input = $("#playerName");
     const name = ((input && input.value) || "").trim().slice(0, 24);
     if (!name) { toast("A name first."); return; }
-    if (DATA.night().players.length >= 12) { toast("Twelve is the limit. That is already a party."); return; }
+    if (DATA.getNight().players.length >= 12) { toast("Twelve is the limit. That is already a party."); return; }
     const answers = randomAnswers();
     DATA.addPlayer({ id: uid(), name: name, answers: answers, persona: buildPersona(name, answers) });
     renderHow();
@@ -1704,7 +1760,7 @@ const drawRules = DATA.drawRules;
 
     if (hit("data-start")) {
       if (!isDrawn()) { toast("Draw the teams first."); return; }
-      pubIndex = DATA.night().hole;
+      pubIndex = DATA.getNight().hole;
       setView("map");
       toast("First stop: " + PUBS[0].name);
       return;
