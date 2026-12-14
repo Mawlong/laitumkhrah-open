@@ -387,16 +387,27 @@
     }
     /* the words: the crawl, the bar, the stop */
     x.textBaseline = "alphabetic";
-    x.textAlign = "left";
-    x.fillStyle = "#E2ECE6";
-    x.font = "700 42px " + face;
-    let px = 52;
-    "THE UNCS PUB CRAWL".split("").forEach((ch) => { x.fillText(ch, px, top + 82); px += x.measureText(ch).width + 4; });
+    /* the stop count sits on the right, so the crawl name and the year get the rest */
     x.textAlign = "right";
     x.fillStyle = "#E85C4A";
     x.font = "700 36px " + face;
-    x.fillText("STOP " + meta.stop + "/" + meta.total, W - 52, top + 82);
+    const stopTxt = "STOP " + meta.stop + "/" + meta.total;
+    x.fillText(stopTxt, W - 52, top + 82);
+    const stopW = x.measureText(stopTxt).width;
+    const words = "THE UNCS PUB CRAWL 2026";
+    const room = W - 52 - 52 - stopW - 28;
+    let crawl = 42;
+    for (;;) {
+      x.font = "700 " + crawl + "px " + face;
+      let w = 0;
+      for (let i = 0; i < words.length; i++) w += x.measureText(words[i]).width + 4;
+      if (w <= room || crawl <= 26) break;
+      crawl -= 2;
+    }
     x.textAlign = "left";
+    x.fillStyle = "#E2ECE6";
+    let px = 52;
+    for (let i = 0; i < words.length; i++) { x.fillText(words[i], px, top + 82); px += x.measureText(words[i]).width + 4; }
     x.fillStyle = "#F3F7F4";
     let size = 96;
     do {
@@ -437,7 +448,7 @@
       '<div class="top"><h2>Your name</h2></div>' +
       '<p class="dim">This is how the rest of the room sees you.</p>' +
       '<input id="nameInput" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="18" placeholder="' + esc(uniqueNick([])) + '" value="' + esc(S.nameDraft) + '">' +
-      '<button class="primary" data-act="doCreate">Create the room</button>' +
+      '<button class="primary' + (S.busy ? " busy" : "") + '" data-act="doCreate"' + (S.busy ? " disabled" : "") + '>' + (S.busy ? "Making the room…" : "Create the room") + '</button>' +
       '<button class="quiet" data-act="back">Back</button>' +
       '</div>';
   }
@@ -947,6 +958,8 @@
     try {
       if (name === "create") { S.view = "name"; S.error = ""; return paint(); }
       if (name === "doCreate") {
+        if (S.busy) return;
+        S.busy = true; S.busyNote = "Making the room…"; paint();
         const made = await createRoom();
         S.room = made.code; S.roomId = made.roomId; S.logTeam = made.logTeam; S.rules = null;
         const nick = uniqueNick([]);
@@ -958,6 +971,8 @@
         await push({ e: "room", host: S.me.p, name: "The Uncs Pub Crawl 2026" });
         await push({ e: "player", p: S.me.p, n: S.me.n, nick: S.nick });
         await push({ e: "settings", size: 2 });
+        S.busy = false; S.busyNote = "";
+        paint();
         startSync();
         return;
       }
@@ -1169,12 +1184,16 @@
     const t = S.myTeam;
     const dest = t ? barIndexFor(D, t.id) : bar + 1;
     const moved = dest > bar && dest < BARS.length;
-    const end = !moved && bar >= BARS.length - 1;
+    /* a shot bar still owes its shot: the night cannot end before it is offered */
+    const pendingShot = !!(t && BARS[bar] && BARS[bar].shot &&
+      !D.shots.filter((s) => s.team === t.id && s.bar === bar)[0] &&
+      !D.skips[t.id + ":" + bar]);
+    const end = !moved && bar >= BARS.length - 1 && !pendingShot;
     S.beatTarget = moved ? dest : null;
     S.beat = {
       name: BARS[bar].name, line: line, phase: 1,
-      next: BARS[dest] ? BARS[dest].name : null,
-      same: !moved && !end, end: end
+      next: pendingShot ? BARS[bar].name : (BARS[dest] ? BARS[dest].name : null),
+      same: pendingShot || (!moved && !end), end: end
     };
     S.view = "map";
     paint();
@@ -1271,7 +1290,7 @@
     if (S.room && S.me) { savePlace(); guardHistory(); }
 
     if (S.error) html = '<div class="warn" style="margin-bottom:12px">' + esc(S.error) + '</div>' + html;
-    if (S.busy) html = '<div class="warn" style="margin-bottom:12px">Saving the picture…</div>' + html;
+    if (S.busy) html = '<div class="warn" style="margin-bottom:12px">' + esc(S.busyNote || "Saving the picture…") + '</div>' + html;
 
     if (D.started && !S.tuneOff) { S.tuneOff = true; tunePause(); }
     document.body.classList.toggle("in-room", html.indexOf('class="nav"') >= 0);
