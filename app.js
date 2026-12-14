@@ -277,7 +277,7 @@ function createDataLayer() {
       return text ? JSON.parse(text) : null;
     },
     async upload(path, blob) {
-      const res = await fetch(SUPA.url + "/storage/v1/object/" + path, {
+      const res = await fetch(SUPA.url + "/storage/v1/object/photos/" + path, {
         method: "POST",
         headers: {
           apikey: SUPA.key,
@@ -288,7 +288,7 @@ function createDataLayer() {
         body: blob
       });
       if (!res.ok) throw new Error("upload " + res.status);
-      return SUPA.url + "/storage/v1/object/public/" + path;
+      return SUPA.url + "/storage/v1/object/public/photos/" + path;
     }
   };
 
@@ -432,6 +432,7 @@ function createDataLayer() {
       const record = Object.assign({ id: newId(), at: Date.now(), src: null }, entry);
       state.photos.push(record);
       persist();
+      if (typeof renderAll === "function") renderAll();
       if (wire.ok && state.roomId && record.team) {
         wire.rest("entries", {
           method: "POST",
