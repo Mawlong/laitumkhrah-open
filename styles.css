@@ -252,7 +252,8 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
 
 .map-wrap {
   position: relative; border-radius: 24px; overflow: hidden;
-  height: calc(100vh - 310px); height: calc(100dvh - 310px); min-height: 280px;
+  height: clamp(280px, calc(100vh - 322px), 620px);
+  height: clamp(280px, calc(100dvh - 322px), 620px);
   border: 1px solid var(--line);
   background:
     radial-gradient(80% 60% at 50% 0%, rgba(138, 108, 240, .16), transparent 65%),
@@ -388,7 +389,6 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
 
 @media (min-width: 560px) {
   .hero { font-size: 46px; }
-  .map-wrap { height: 64vh; height: 64dvh; }
 }
 
 /* ---------- photo list ---------- */
