@@ -710,13 +710,14 @@ body::before { opacity: .45; }
 }
 .btn.quiet { border: 0; background: none; color: var(--dim-2); letter-spacing: .01em; }
 .btn.play { padding: 21px 18px; font-size: 19px; font-weight: 800; letter-spacing: -.01em; }
+.land .btn.play { margin-top: 16px; }
 .ghost-btn { border-radius: 999px; border: 1px solid rgba(255, 247, 234, .14); background: rgba(255, 255, 255, .03); }
 .pick, .break-btn, .ph-chip, .label-row { border-radius: 999px; }
 
 /* ---- landing ---- */
 .land { padding-top: 2px; }
 .hero-shot {
-  position: relative; margin: 2px 0 16px; height: clamp(190px, 29vh, 300px);
+  position: relative; margin: 2px 0 16px; height: clamp(190px, 32vh, 300px);
   border-radius: 32px; overflow: hidden; background: #0A2418;
   box-shadow: 0 44px 80px -44px #000, inset 0 0 0 1px rgba(255, 255, 255, .08);
 }
