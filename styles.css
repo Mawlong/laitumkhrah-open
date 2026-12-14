@@ -689,7 +689,7 @@ body::before { opacity: .45; }
 
 /* ---- display type ---- */
 .land-name, .pub-hero h1, .hero, .h2 { font-weight: 800; letter-spacing: -.038em; }
-.land-name { font-size: clamp(34px, 11vw, 54px); line-height: .94; letter-spacing: -.045em; }
+.land-name { font-size: clamp(32px, 10.4vw, 52px); line-height: .94; letter-spacing: -.045em; }
 .land-line { margin: 14px 0 0; font-size: 16px; color: var(--dim); max-width: 22ch; }
 .h2 { font-size: 25px; line-height: 1.05; }
 .eyebrow, .room-kicker, .roll-title, .fold summary, .cl-label, .funnel-title {
@@ -724,7 +724,7 @@ body::before { opacity: .45; }
 /* ---- landing ---- */
 .land { padding-top: 2px; }
 .hero-shot {
-  position: relative; margin: 2px 0 20px; height: clamp(250px, 41vh, 350px);
+  position: relative; margin: 2px 0 18px; height: clamp(228px, 34vh, 320px);
   border-radius: 32px; overflow: hidden; background: #0A2418;
   box-shadow: 0 44px 80px -44px #000, inset 0 0 0 1px rgba(255, 255, 255, .08);
 }
