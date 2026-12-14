@@ -533,13 +533,17 @@
     const idx = t.members.indexOf(S.me.p);
     const draft = (S.unlockDraft || "").toUpperCase().replace(/[^A-Z]/g, "");
     const els = document.querySelectorAll(".slots .slot");
-    let k = 0;
+    const shown = D.reveals.filter((x) => x.team === t.id && x.bar === bar).map((x) => x.i);
+    let k = 0, waiting = [];
     for (let i = 0; i < els.length; i++) {
       if (i === idx) continue;
       const c = draft[k++] || "";
       els[i].textContent = c || "·";
       els[i].className = "slot" + (c ? "" : " empty");
+      if (!c && shown.indexOf(i) < 0) waiting.push(playerName(D, t.members[i]));
     }
+    const wl = document.getElementById("waitline");
+    if (wl) wl.textContent = waiting.length ? "Waiting on " + waiting.join(" and ") : "";
   }
 
   function viewBeat() {
@@ -614,8 +618,8 @@
         const c = draft[kk++] || "";
         if (!c && shown.indexOf(i) < 0) waiting.push(playerName(D, t.members[i]));
       }
-      const waitLine = waiting.length
-        ? '<p class="waitline">Waiting on ' + esc(waiting.join(" and ")) + '</p>' : "";
+      const waitLine = '<p class="waitline" id="waitline">' +
+        (waiting.length ? 'Waiting on ' + esc(waiting.join(" and ")) : "") + '</p>';
       body =
         '<p class="unlockline">To start at this bar, unlock it. Ask your teammates for their letter.</p>' +
         '<div class="slots' + (full ? " full" : "") + '" data-act="codeArea" style="--tc:' + teamColour(t) + '">' + slots +
