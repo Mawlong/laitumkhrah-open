@@ -846,6 +846,7 @@ body.on-landing .land-name { text-shadow: none; }
 body.on-landing .land-line { color: var(--dim); text-shadow: none; }
 
 @media (min-width: 760px) {
+  body.on-landing .ornaments { right: calc(50% - 372px); top: 44px; }
   .land-name { font-size: 60px; }
   .hero-shot { height: 380px; }
   .land { max-width: 620px; margin: 0 auto; }
