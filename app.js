@@ -89,6 +89,14 @@ const RULES = {
 
 const POINTS = RULES.points;
 
+/* line icons for the landing facts */
+const ICON = {
+  pin: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s6-5.4 6-10.2A6 6 0 1 0 6 10.8C6 15.6 12 21 12 21z"/><circle cx="12" cy="10.6" r="2.3"/></svg>',
+  shot: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4h11l-1.1 5.9A4.6 4.6 0 0 1 12 14.4a4.6 4.6 0 0 1-4.4-4.5z"/><path d="M12 14.4V19"/><path d="M8.5 20h7"/></svg>',
+  photo: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="17" height="13" rx="3.5"/><circle cx="12" cy="12.5" r="3.1"/></svg>'
+};
+
+
 /* ==========================================================================
    SUPABASE — rooms, teams, entries, photos. The room code is the only secret.
    Every call is guarded: if the signal drops the night keeps running on the
@@ -1264,6 +1272,8 @@ const drawRules = DATA.drawRules;
     }
 
     html.push('<div class="land">' +
+      '<div class="hero-shot"><img src="hero.jpg?v=3" alt="A Christmas tree in the lobby">' +
+      '<span class="hero-tag"><i class="tag-dot"></i>Laitumkhrah, Shillong</span></div>' +
       '<h1 class="land-name">The Laitumkhrah Open</h1>' +
       '<p class="land-line">' + esc(RULES.line) + "</p>");
 
@@ -1290,9 +1300,9 @@ const drawRules = DATA.drawRules;
 
     if (howStage !== "room" && howStage !== "join") {
     html.push('<div class="chip-row">' +
-      '<span class="mini-chip"><b>' + PUBS.length + "</b>pubs</span>" +
-      '<span class="mini-chip"><b>' + challengeStops().length + "</b>shot pubs</span>" +
-      '<span class="mini-chip"><b>' + PHOTOS.length + "</b>photos</span>" +
+      '<span class="mini-chip"><i class="mc-ico">' + ICON.pin + "</i><b>" + PUBS.length + "</b>pubs</span>" +
+      '<span class="mini-chip"><i class="mc-ico">' + ICON.shot + "</i><b>" + challengeStops().length + "</b>shot pubs</span>" +
+      '<span class="mini-chip"><i class="mc-ico">' + ICON.photo + "</i><b>" + PHOTOS.length + "</b>photos</span>" +
       "</div>");
 
     html.push('<div class="how3">' + RULES.steps.map((step) =>
