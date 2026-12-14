@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1226">
+<title>The Laitumkhrah Open</title>
+<meta name="description" content="A Christmas pub crawl through the bars of Laitumkhrah, Shillong. One scorecard, one winner.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%3E%3Crect%20width='16'%20height='16'%20fill='%230B1226'/%3E%3Crect%20x='2'%20y='2'%20width='12'%20height='12'%20fill='%23FFC64A'/%3E%3Crect%20x='4'%20y='4'%20width='8'%20height='8'%20fill='%230B1226'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="sky" aria-hidden="true"></div>
+
+<header class="masthead">
+  <div class="wrap masthead-inner">
+    <button class="brand" type="button" data-view="play">
+      <span class="brand-mark" aria-hidden="true"><i></i></span>
+      <span class="brand-text">
+        <span class="brand-title">Laitumkhrah Open</span>
+        <span class="brand-sub" id="brandSub">Christmas pub crawl</span>
+      </span>
+    </button>
+    <span class="hud-chip" id="holeChip">HOLE 1/8</span>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Sections">
+  <div class="wrap tabs-inner" id="tabs">
+    <button class="tab is-active" type="button" data-view="play">Play</button>
+    <button class="tab" type="button" data-view="card">Card</button>
+    <button class="tab" type="button" data-view="map">Map</button>
+    <button class="tab" type="button" data-view="players">Crew</button>
+    <button class="tab" type="button" data-view="photo">Pic</button>
+  </div>
+</nav>
+
+<main class="wrap" id="main">
+  <section class="view is-active" id="view-play" aria-label="Play"></section>
+  <section class="view" id="view-card" aria-label="Scorecard"></section>
+  <section class="view" id="view-map" aria-label="Route"></section>
+  <section class="view" id="view-players" aria-label="Crew"></section>
+
+  <section class="view" id="view-photo" aria-label="Photo mode">
+    <div class="panel">
+      <p class="eyebrow">Photo mode</p>
+      <h2 class="h2">Frame the night</h2>
+      <p class="lede">Drop a photo in, save it, post it. Story size or square.</p>
+
+      <div class="photo-bar">
+        <label class="btn file-btn" for="photoInput">Choose a photo</label>
+        <input id="photoInput" class="file-input" type="file" accept="image/*" aria-label="Choose or take a photo">
+        <div class="seg" id="formatSeg" role="group" aria-label="Frame shape">
+          <button type="button" class="is-active" data-format="portrait">9:16</button>
+          <button type="button" data-format="square">1:1</button>
+        </div>
+      </div>
+
+      <div class="frame-stage">
+        <canvas id="photoCanvas" width="1080" height="1920"></canvas>
+      </div>
+
+      <div class="photo-actions">
+        <button class="btn" type="button" id="savePhoto" disabled>Save the frame</button>
+        <p class="hint">On a phone you can also press and hold the picture to save it.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot wrap">
+  <p>The Laitumkhrah Open · Laitumkhrah, Shillong · 16:30 to 23:00</p>
+  <p class="foot-fine">Scores live in this browser only. One phone runs the card.</p>
+</footer>
+
+<!-- Player quiz -->
+<div class="overlay" id="quizOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="quizQuestion">
+    <div class="quiz-top">
+      <button class="icon-btn" type="button" id="quizBack" aria-label="Back">&#9664;</button>
+      <div class="dots" id="quizDots" aria-hidden="true"></div>
+      <button class="icon-btn" type="button" id="quizClose" aria-label="Close">&#10005;</button>
+    </div>
+    <p class="quiz-step" id="quizStepLabel">Question 1</p>
+    <h2 class="quiz-q" id="quizQuestion">Who are you?</h2>
+    <p class="quiz-help" id="quizHelp"></p>
+    <div class="quiz-body" id="quizBody"></div>
+    <div class="quiz-foot">
+      <button class="btn" type="button" id="quizNext" disabled>Next</button>
+    </div>
+  </div>
+</div>
+
+<!-- Character sheet -->
+<div class="overlay" id="cardOverlay" hidden>
+  <div class="sheet sheet-card" role="dialog" aria-modal="true" aria-label="Character sheet">
+    <canvas id="faceCanvas" width="1080" height="1440"></canvas>
+    <div class="card-actions">
+      <button class="btn" type="button" id="saveCard">Save card</button>
+      <button class="btn btn-ghost" type="button" id="cardDone">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- Loot crate / team draw -->
+<div class="overlay" id="drawOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="drawTitle">
+    <div class="quiz-top">
+      <span class="icon-btn ghost" aria-hidden="true"></span>
+      <span class="eyebrow">The draw</span>
+      <button class="icon-btn" type="button" id="drawClose" aria-label="Close">&#10005;</button>
+    </div>
+    <h2 class="quiz-q" id="drawTitle">Open the crate</h2>
+    <p class="quiz-help">Names go in the crate, teams come out. Nothing to argue about.</p>
+    <div class="seg seg-wide" id="sizeSeg" role="group" aria-label="Team size">
+      <button type="button" class="is-active" data-size="2">Teams of 2</button>
+      <button type="button" data-size="3">Teams of 3</button>
+    </div>
+    <div class="crate-stage">
+      <div class="crate" id="crate" aria-hidden="true">
+        <span class="crate-lid"></span>
+        <span class="crate-body"><i></i><i></i><i></i></span>
+        <span class="crate-lock"></span>
+      </div>
+    </div>
+    <div class="draw-stage" id="drawStage"></div>
+    <div class="quiz-foot">
+      <button class="btn" type="button" id="drawBtn">Open it</button>
+      <button class="btn btn-ghost" type="button" id="drawLock" hidden>Lock it in</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm -->
+<div class="overlay" id="confirmOverlay" hidden>
+  <div class="sheet sheet-narrow" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <h2 class="quiz-q" id="confirmTitle">Are you sure?</h2>
+    <p class="quiz-help" id="confirmBody"></p>
+    <div class="quiz-foot">
+      <button class="btn" type="button" id="confirmYes">Yes</button>
+      <button class="btn btn-ghost" type="button" id="confirmNo">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
