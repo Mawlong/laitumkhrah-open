@@ -848,7 +848,8 @@ body.on-landing .hero-shot {
 }
 body.on-landing .hero-shot::after { content: none; }
 body.on-landing .hero-shot img {
-  position: static; width: auto; height: auto;
+  position: absolute; inset: 0; margin: auto;
+  width: auto; height: auto;
   max-width: 100%; max-height: 100%;
   mix-blend-mode: screen;
   -webkit-mask-image: radial-gradient(58% 56% at 50% 50%, #000 34%, rgba(0, 0, 0, .55) 64%, transparent 88%);
