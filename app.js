@@ -297,11 +297,14 @@
   /* the bar a team is on: a shot bar stays open until the shot is logged or skipped */
   function barIndexFor(d, teamId) {
     for (let k = 0; k < BARS.length; k++) {
-      if (!d.exits.some((e) => e.team === teamId && e.bar === k)) return k;
+      const exited = d.exits.some((e) => e.team === teamId && e.bar === k);
+      /* a shot bar holds the team until the shot is logged or skipped,
+         even after the selfie, so the shot can never be walked past */
       if (BARS[k].shot) {
         const shot = d.shots.some((x) => x.team === teamId && x.bar === k);
         if (!shot && !d.skips[teamId + ":" + k]) return k;
       }
+      if (!exited) return k;
     }
     return BARS.length;
   }
