@@ -146,14 +146,14 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
 
 .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 20px; }
 .stat { padding: 14px 12px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255, 255, 255, .03); }
-.stat b { display: block; font-family: var(--head); font-size: 26px; line-height: 1; font-weight: 600; }
+.stat b { display: block; font-family: var(--pixel); font-size: 17px; line-height: 1.1; }
 .stat span { display: block; margin-top: 6px; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim-2); }
 .stat.gold b { color: var(--gold); }
 
 .points { display: grid; gap: 10px; }
 .point-row { display: flex; align-items: center; gap: 14px; }
 .point-badge {
-  font-family: var(--head); font-size: 18px; font-weight: 600; color: #0A0F1C;
+  font-family: var(--pixel); font-size: 11px; color: #0A0F1C;
   background: var(--gold); border-radius: 12px; min-width: 54px; text-align: center; padding: 8px 6px;
 }
 .point-badge.mint { background: var(--mint); }

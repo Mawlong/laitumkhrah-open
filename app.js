@@ -445,7 +445,8 @@
   function placeToast(node) {
     const vh = window.innerHeight || 640;
     const height = node.getBoundingClientRect().height || 44;
-    let need = 14;
+    const tabs = document.querySelector(".tabs");
+    let need = (tabs ? tabs.offsetHeight : 64) + 12;
     const overlay = document.querySelector(".overlay:not([hidden])");
     if (overlay) {
       const sheet = overlay.querySelector(".sheet");
@@ -983,7 +984,7 @@
         '<span class="dot" style="background:' + teamColour(i) + '"></span>' +
         '<span class="name">' + esc(t.name) + "</span>" +
         '<b data-pts="' + t.id + '">' + teamPoints(t.id) + "</b>" +
-        '<i class="chip-ph">' + shots + "</i>" +
+        (shots ? '<i class="chip-ph">' + shots + " pics</i>" : "") +
         "</button>";
     }).join("");
     pill.hidden = false;
@@ -1342,8 +1343,9 @@
     { x: 190, y: 1000 }, { x: 420, y: 880 }, { x: 220, y: 700 },
     { x: 470, y: 560 }, { x: 260, y: 380 }, { x: 480, y: 200 }
   ];
-  const cam = { x: NODES[0].x, y: NODES[0].y, z: 1.15 };
-  const camTo = { x: NODES[0].x, y: NODES[0].y, z: 1.15 };
+  const ZOOM = 0.85;
+  const cam = { x: NODES[0].x, y: NODES[0].y, z: ZOOM };
+  const camTo = { x: NODES[0].x, y: NODES[0].y, z: ZOOM };
   const marker = { x: NODES[0].x, y: NODES[0].y };
   let mapOn = false;
   let mapRaf = 0;
@@ -1408,22 +1410,41 @@
       }
     }
 
+    const W = rect.width;
+    const H = rect.height;
+    const halfW = W / 2 / camTo.z;
+    const halfH = H / 2 / camTo.z;
+    camTo.x = MAP.w > halfW * 2 ? Math.min(MAP.w - halfW, Math.max(halfW, camTo.x)) : MAP.w / 2;
+    camTo.y = MAP.h > halfH * 2 ? Math.min(MAP.h - halfH, Math.max(halfH, camTo.y)) : MAP.h / 2;
+
     cam.x += (camTo.x - cam.x) * 0.14;
     cam.y += (camTo.y - cam.y) * 0.14;
     cam.z += (camTo.z - cam.z) * 0.14;
-
-    const W = rect.width;
-    const H = rect.height;
     ctx.save();
     ctx.translate(W / 2 - cam.x * cam.z, H / 2 - cam.y * cam.z);
     ctx.scale(cam.z, cam.z);
 
-    ctx.fillStyle = "rgba(255,255,255,.07)";
+    ctx.fillStyle = "rgba(255,255,255,.06)";
     for (let x = 40; x < MAP.w; x += 56) {
       for (let y = 40; y < MAP.h; y += 56) {
         ctx.fillRect(x, y, 2, 2);
       }
     }
+    /* faint streets, so the map reads as a place rather than a void */
+    ctx.strokeStyle = "rgba(255,255,255,.045)";
+    ctx.lineWidth = 10;
+    [120, 300, 480, 660].forEach((y) => {
+      ctx.beginPath();
+      ctx.moveTo(-40, y);
+      ctx.lineTo(MAP.w + 40, y + 26);
+      ctx.stroke();
+    });
+    [90, 280, 470].forEach((x) => {
+      ctx.beginPath();
+      ctx.moveTo(x, -40);
+      ctx.lineTo(x + 30, MAP.h + 40);
+      ctx.stroke();
+    });
 
     const here = Math.min(state.hole, PUBS.length - 1);
     ctx.lineCap = "round";
