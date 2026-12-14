@@ -518,7 +518,7 @@ button{font:inherit;color:inherit}
   box-shadow:var(--shadow);padding:12px 14px;max-width:88vw;
   animation:rise .18s steps(2) both;
 }
-.toast.is-top{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 96px)}
+.toast.is-top{bottom:auto;top:calc(var(--toast-top,96px) + env(safe-area-inset-top,0px))}
 .toast[hidden]{display:none}
 
 /* ---------- footer ---------- */

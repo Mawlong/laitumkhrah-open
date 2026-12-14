@@ -207,8 +207,14 @@
     /* On the photo screen the frame runs to the bottom of the viewport, so
        dock the toast under the tabs instead of over the photo. */
     const onPhoto = document.querySelector("#view-photo.is-active");
-    node.classList.toggle("is-top", Boolean(onPhoto) && !overlay);
+    const isTop = Boolean(onPhoto) && !overlay;
+    node.classList.toggle("is-top", isTop);
     node.style.setProperty("--toast-bottom", Math.round(need) + "px");
+    if (isTop) {
+      const tabs = document.querySelector(".tabs");
+      const top = tabs ? tabs.getBoundingClientRect().bottom + 8 : 96;
+      node.style.setProperty("--toast-top", Math.round(top) + "px");
+    }
   }
 
   function toast(message) {
