@@ -1063,3 +1063,7 @@ body.stage-tight .land { padding-top: 12vh; }
 #view-tally .section-gap { margin-top: 16px !important; }
 #view-tally .pub-actions { margin-top: 14px !important; }
 #view-tally .board-row { background: transparent !important; border-radius: 0 !important; box-shadow: none !important; }
+
+/* the tally holds one screen: no padding-only scroll, heading stays on one line */
+body.scroll-tight { padding-bottom: 24px !important; }
+#view-tally .pub-hero h1 { font-size: 19px !important; }

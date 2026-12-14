@@ -1190,7 +1190,8 @@ const drawRules = DATA.drawRules;
 
   function setView(name) {
     document.body.classList.toggle("on-landing", name === "how" && !isDrawn());
-    document.body.classList.toggle("scroll-view", name === "roll" || name === "tally");
+    document.body.classList.toggle("scroll-view", name === "roll");
+    document.body.classList.toggle("scroll-tight", name === "tally");
     $$(".view").forEach((v) => v.classList.toggle("is-active", v.id === "view-" + name));
     $$(".tab").forEach((t) => t.classList.toggle("is-active", t.dataset.view === name));
     if (name === "map") startMap();
