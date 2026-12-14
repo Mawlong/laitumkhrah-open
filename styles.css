@@ -463,14 +463,15 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
 /* ---------- roll ---------- */
 
 .roll-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-.tally-strip { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 18px; }
+.tally-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
 .tally-chip {
   display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px;
   border: 1px solid var(--line); background: rgba(255, 255, 255, .04); flex: 0 0 auto;
 }
 .tally-chip .dot { width: 8px; height: 8px; border-radius: 3px; }
 .tally-chip b { font-family: var(--body); font-size: 16px; font-weight: 700; }
-.tally-chip span:last-child { font-size: 12px; color: var(--dim); max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tally-chip { flex: 1 1 0; min-width: 0; }
+.tally-chip span:last-child { font-size: 12px; color: var(--dim); line-height: 1.25; white-space: normal; overflow-wrap: anywhere; }
 
 .roll-group { margin-bottom: 22px; }
 .roll-title { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--dim-2); margin-bottom: 10px; }
