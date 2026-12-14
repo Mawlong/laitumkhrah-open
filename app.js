@@ -1364,35 +1364,35 @@
         S.sig = sig;
         S.rows = rows;
         paint();
-        /* the teammate's phone gets the drink too, not just the exit card */
-        if (S.myTeam && D.started && !D.ended && !S.reveal && !S.beat && !S.beating) {
-          const tb = barIndexFor(D, S.myTeam.id);
-          const open = D.unlocks[S.myTeam.id + ":" + tb];
-          const left = D.exits.some((e) => e.team === S.myTeam.id && e.bar === tb);
-          if (open && !left && tb < BARS.length) {
-            if (!S.shownReveal) S.shownReveal = {};
-            if (!S.shownReveal[tb]) {
-              S.shownReveal[tb] = true;
-              const drink = drinkFor(S.myTeam.id, tb);
-              S.reveal = { name: BARS[tb].name, drink: drink, emoji: drinkEmoji(drink), colour: teamColour(S.myTeam) };
-              paint();
-              return;
+        const curBar = (S.myTeam && D.started) ? barIndexFor(D, S.myTeam.id) : null;
+        if (curBar != null && curBar < BARS.length && !D.ended && !S.beat && !S.beating) {
+          /* the teammate's phone gets the drink too, not just the exit card */
+          if (!S.reveal) {
+            const open = D.unlocks[S.myTeam.id + ":" + curBar];
+            const left = D.exits.some((e) => e.team === S.myTeam.id && e.bar === curBar);
+            if (open && !left) {
+              if (!S.shownReveal) S.shownReveal = {};
+              if (!S.shownReveal[curBar]) {
+                S.shownReveal[curBar] = true;
+                const drink = drinkFor(S.myTeam.id, curBar);
+                S.reveal = { name: BARS[curBar].name, drink: drink, emoji: drinkEmoji(drink), colour: teamColour(S.myTeam) };
+                S.seenBar = curBar;
+                paint();
+              }
             }
           }
-        }
-        /* the phone that did not take the selfie still gets the moment:
-           the team just moved on, so play the same beat here */
-        if (S.myTeam && !D.ended && !S.beat && !S.beating && S.seenBar != null) {
-          const cur = barIndexFor(D, S.myTeam.id);
-          if (cur > S.seenBar) {
+          /* the phone that did not take the selfie still gets the moment:
+             the team just moved on, so play the same beat here */
+          if (S.seenBar != null && curBar > S.seenBar) {
             const closed = S.seenBar;
             const wasShot = !!(BARS[closed] && BARS[closed].shot &&
               D.shots.some((s) => s.team === S.myTeam.id && s.bar === closed));
+            S.seenBar = curBar;
             showBeat(closed, wasShot ? "+" + SCORE.shot + " for the shot" : "+" + SCORE.bar + " on the board");
             return;
           }
         }
-        if (S.myTeam) S.seenBar = barIndexFor(D, S.myTeam.id);
+        if (curBar != null) S.seenBar = curBar;
       } catch (e) { /* the next tick tries again */ }
     }, 3000);
   }
