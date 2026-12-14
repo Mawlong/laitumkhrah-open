@@ -610,10 +610,13 @@
       const isNow = t && i === mine && mine < BARS.length;
       const isNext = t && i === mine + 1;
       const named = reached || isNext || D.ended;
-      const cls = doneBy >= total && total > 0 ? "stop done" : i === mine ? "stop now" : i === mine + 1 ? "stop next" : "stop";
-      const note = isNow ? "You are here"
+      const allDone = doneBy >= total && total > 0;
+      const cls = D.ended ? (allDone ? "stop done" : "stop")
+        : allDone ? "stop done" : i === mine ? "stop now" : i === mine + 1 ? "stop next" : "stop";
+      const note = allDone ? "All " + total + " teams done"
+        : D.ended ? (doneBy ? doneBy + " of " + total + " teams done" : "Nobody got there")
+        : isNow ? "You are here"
         : isNext ? "Next stop"
-        : doneBy >= total && total > 0 ? "All " + total + " teams done"
         : doneBy ? doneBy + " of " + total + " teams done"
         : "Nobody yet";
       return '<div class="row"><span class="' + cls + '" style="flex:0 0 auto;margin-right:10px">' + (i + 1) + '</span>' +
