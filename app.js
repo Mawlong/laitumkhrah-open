@@ -423,39 +423,71 @@
       '<p class="small" style="margin-top:8px">' + (S.extraTeam == null ? "Pick a team for the odd player out." : "Team " + (S.extraTeam + 1) + " takes the extra player.") + '</p></div>';
   }
 
-  function viewTeam() {
-    const t = S.myTeam;
-    const bar = barIndexFor(D, t.id);
-    const names = t.members.map((p) => playerName(D, p)).join(", ");
-    if (bar >= BARS.length) {
-      return '<div class="screen">' +
-        '<div class="top"><h2>Your team</h2></div>' +
-        '<div class="card"><div class="label">You are on</div><p style="margin:4px 0 8px;font-size:26px;font-weight:700">' + esc(t.name) + '</p><p class="small">' + esc(names) + '</p></div>' +
-        '<div class="card"><p style="margin:0;font-weight:700">All six bars done 🎄</p><p class="small" style="margin-top:6px">See where the points landed.</p></div>' +
-        nav("bar") +
-        '</div>';
+  /* where the team is on the route: six stops, locked ones stay dim */
+  function mapStrip(bar) {
+    const n = BARS.length;
+    const pct = bar >= n ? 1 : bar / (n - 1);
+    let dots = "";
+    for (let i = 0; i < n; i++) {
+      const cls = i < bar ? "stop done" : i === bar ? "stop now" : i === bar + 1 ? "stop next" : "stop";
+      dots += '<span class="' + cls + '">' + (i + 1) + '</span>';
     }
+    return '<div class="map"><span class="route"></span>' +
+      '<span class="route-on" style="width:calc((100% - 26px) * ' + pct + ')"></span>' + dots + '</div>';
+  }
+
+  function mapNote(bar) {
+    if (bar >= BARS.length) return '<p class="small">All six stops done 🎄</p>';
+    const next = BARS[bar + 1];
+    return '<p class="small">' + (next ? 'Next: <b>' + esc(next.name) + '</b>' : 'Last stop of the night.') + '</p>';
+  }
+
+  /* the code, whether the player typed the whole thing or only the others */
+  function codeFromDraft(draft, letters, idx) {
+    const d = (draft || "").toUpperCase().replace(/[^A-Z]/g, "");
+    if (d.length === letters.length) return d;
+    if (d.length === letters.length - 1) {
+      const out = letters.slice();
+      let k = 0;
+      for (let i = 0; i < letters.length; i++) if (i !== idx) out[i] = d[k++];
+      return out.join("");
+    }
+    return d;
+  }
+
+  function paintSlots() {
+    const t = S.myTeam;
+    if (!t) return;
+    const bar = barIndexFor(D, t.id);
     const idx = t.members.indexOf(S.me.p);
-    const letters = lettersFor(S.room, t.id, bar, t.members.length);
-    return '<div class="screen">' +
-      '<div class="top"><h2>Your team</h2></div>' +
-      '<div class="card"><div class="label">You are on</div><p style="margin:4px 0 8px;font-size:26px;font-weight:700">' + esc(t.name) + '</p><p class="small">' + esc(names) + '</p></div>' +
-      '<div class="card">' +
-      '<div class="label">Bar ' + (bar + 1) + ' of ' + BARS.length + '</div>' +
-      '<p style="margin:4px 0 2px;font-weight:700;font-size:20px">' + esc(BARS[bar].name) + '</p>' +
-      '<p class="small">Your drink: ' + esc(drinkFor(t.id, bar)) + (BARS[bar].shot ? " (same for every team)" : "") + '</p>' +
-      '<div class="label" style="margin-top:12px">Your letter for this bar</div>' +
-      '<div class="letter" style="margin-top:6px">' + esc(letters[idx] || "?") + '</div>' +
-      '</div>' +
-      '<button class="primary" data-act="goBar">' + (D.unlocks[t.id + ":" + bar] ? 'Open the bar' : 'Unlock the bar') + '</button>' +
-      nav("bar") +
-      '</div>';
+    const draft = (S.unlockDraft || "").toUpperCase().replace(/[^A-Z]/g, "");
+    const els = document.querySelectorAll(".slots .slot");
+    let k = 0;
+    for (let i = 0; i < els.length; i++) {
+      if (i === idx) continue;
+      const c = draft[k++] || "";
+      els[i].textContent = c || "·";
+      els[i].className = "slot" + (c ? "" : " empty");
+    }
   }
 
   function viewBar() {
     const t = S.myTeam;
     const bar = barIndexFor(D, t.id);
-    if (bar >= BARS.length) return viewTeam();
+    const names = t.members.map((p) => playerName(D, p)).join(", ");
+    const head =
+      '<div class="top"><h2>' + esc(t.name) + '</h2></div>' +
+      '<p class="small" style="margin:-8px 0 0">' + esc(names) + '</p>' +
+      mapStrip(bar) + mapNote(bar);
+
+    if (bar >= BARS.length) {
+      return '<div class="screen">' + head +
+        '<div class="card"><p style="margin:0;font-weight:700">All six bars done 🎄</p>' +
+        '<p class="small" style="margin-top:6px">See where the points landed.</p></div>' +
+        nav("bar") +
+        '</div>';
+    }
+
     const b = BARS[bar];
     const teamId = t.id;
     const unlocked = !!D.unlocks[teamId + ":" + bar];
@@ -467,22 +499,45 @@
 
     let body = "";
     if (!unlocked) {
+      const draft = (S.unlockDraft || "").toUpperCase().replace(/[^A-Z]/g, "");
+      let slots = "", k = 0;
+      for (let i = 0; i < letters.length; i++) {
+        if (i === idx) {
+          slots += '<span class="slot mine">' + esc(letters[i]) + '</span>';
+        } else {
+          const c = draft[k++] || "";
+          slots += '<span class="slot' + (c ? "" : " empty") + '">' + (c || "·") + '</span>';
+        }
+      }
       body =
         '<div class="card">' +
-        '<div class="label">Your letter</div>' +
-        '<div class="letter" style="margin-top:6px">' + esc(letters[idx] || "?") + '</div>' +
-        '<p class="small" style="margin-top:10px">Everyone on your team has one letter. Ask each of them for theirs, then type all ' + t.members.length + ' in order.</p>' +
+        '<div class="label">Locked</div>' +
+        '<p class="barname">' + esc(b.name) + '</p>' +
+        '<p class="small">Your letter is in. Type the rest in order.</p>' +
+        '<div class="slots" data-act="codeArea">' + slots +
+        '<input id="unlockInput" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="' + letters.length + '" value="' + esc(draft) + '" aria-label="The team code">' +
         '</div>' +
-        '<input id="unlockInput" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="' + t.members.length + '" placeholder="' + t.members.length + ' letters" value="' + esc(S.unlockDraft) + '">' +
+        '</div>' +
         '<button class="primary" data-act="unlock">Unlock ' + esc(b.name) + '</button>';
     } else if (!exit) {
       body =
-        '<div class="card"><div class="label">Unlocked</div><p style="margin:4px 0 0">Your drink: <b>' + esc(drinkFor(teamId, bar)) + '</b></p></div>' +
-        '<button class="primary" data-act="photo" data-kind="exit">Take the team selfie</button>' +
-        '<p class="note">The selfie is the exit. It is worth ' + SCORE.bar + ' points.</p>';
+        '<div class="card in">' +
+        '<div class="label pine">You are in</div>' +
+        '<p class="barname">' + esc(b.name) + '</p>' +
+        '<p class="drink">' + esc(drinkFor(teamId, bar)) + '</p>' +
+        '</div>' +
+        '<div class="card">' +
+        '<div class="label">Exit</div>' +
+        '<p class="small" style="margin-top:2px">The team selfie is your exit. It moves you on and scores +' + SCORE.bar + '.</p>' +
+        '<button class="primary" data-act="photo" data-kind="exit" style="margin-top:10px">Take the team selfie</button>' +
+        '</div>';
     } else if (b.shot && !shot && !skipped) {
       body =
-        '<div class="card"><div class="label">Shot bar</div><p style="margin:4px 0 0">' + esc(b.drink[0]) + ' for the team.</p></div>' +
+        '<div class="card in">' +
+        '<div class="label pine">Shot bar</div>' +
+        '<p class="barname">' + esc(b.drink[0]) + '</p>' +
+        '<p class="small">One for the team, and a photo of it.</p>' +
+        '</div>' +
         '<button class="primary" data-act="photo" data-kind="shot">Photo of the shot (+' + SCORE.shot + ')</button>' +
         '<button class="quiet" data-act="skipShot">We skipped the shot</button>';
     } else {
@@ -493,12 +548,7 @@
         '<button class="primary" data-act="nextBar">' + (nextBar ? 'Next bar' : 'See the board') + '</button>';
     }
 
-    return '<div class="screen">' +
-      '<div class="top"><h2>' + esc(b.name) + '</h2><span class="spacer"></span><span class="pill">' + (bar + 1) + ' / ' + BARS.length + '</span></div>' +
-      '<p class="dim">' + esc(t.name) + (b.shot ? ' · shot bar 🥃' : '') + '</p>' +
-      body +
-      nav("bar") +
-      '</div>';
+    return '<div class="screen">' + head + body + nav("bar") + '</div>';
   }
 
   function boardRows() {
@@ -652,6 +702,11 @@
         startSync();
         return;
       }
+      if (name === "codeArea") {
+        const el = document.getElementById("unlockInput");
+        if (el) el.focus();
+        return;
+      }
       if (name === "mute") {
         S.muted = !S.muted;
         try { localStorage.setItem(MUTE, S.muted ? "1" : "0"); } catch (e) {}
@@ -698,7 +753,7 @@
         shuffled.slice(0, count * size).forEach((p, i) => { teams[Math.floor(i / size)].members.push(p); });
         shuffled.slice(count * size).forEach((p) => { teams[S.extraTeam || 0].members.push(p); });
         S.panel = null; S.extraTeam = null;
-        S.view = "team";
+        S.view = "bar";
         await push({ e: "start", teams: teams });
         return;
       }
@@ -708,8 +763,9 @@
       if (name === "unlock") {
         const t = S.myTeam;
         const bar = barIndexFor(D, t.id);
-        const want = lettersFor(S.room, t.id, bar, t.members.length).join("");
-        const got = (S.unlockDraft || "").trim().toUpperCase().replace(/[^A-Z]/g, "");
+        const letters = lettersFor(S.room, t.id, bar, t.members.length);
+        const want = letters.join("");
+        const got = codeFromDraft(S.unlockDraft, letters, t.members.indexOf(S.me.p));
         if (got !== want) { S.error = "That is not the code. Ask your team again."; return paint(); }
         S.unlockDraft = "";
         await push({ e: "unlock", team: t.id, bar: bar, by: S.me.p });
@@ -808,8 +864,7 @@
     else if (!D.started) html = viewLobby();
     else if (S.view === "board") html = viewBoard();
     else if (S.view === "album") html = viewAlbum();
-    else if (S.view === "bar" && S.myTeam) html = viewBar();
-    else if (S.myTeam) html = viewTeam();
+    else if (S.myTeam) html = viewBar();
     else html = viewLobby();
 
     if (S.error) html = '<div class="warn" style="margin-bottom:12px">' + esc(S.error) + '</div>' + html;
@@ -868,7 +923,7 @@
   app.addEventListener("input", (ev) => {
     const t = ev.target;
     if (t.id === "codeInput") S.joinCode = t.value.toUpperCase();
-    if (t.id === "unlockInput") S.unlockDraft = t.value.toUpperCase();
+    if (t.id === "unlockInput") { S.unlockDraft = t.value.toUpperCase(); paintSlots(); }
   });
 
   app.addEventListener("keydown", (ev) => {
@@ -897,7 +952,7 @@
       try {
         S.rows = await fetchRows();
         D = derive();
-        S.view = D.started ? (teamOf(D, S.me.p) ? "team" : "board") : "lobby";
+        S.view = D.started ? (teamOf(D, S.me.p) ? "bar" : "board") : "lobby";
         startSync();
       } catch (e) {
         S.error = "Could not reach the room. Pull to try again.";
