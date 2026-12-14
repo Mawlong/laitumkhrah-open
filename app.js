@@ -451,7 +451,8 @@ const drawRules = DATA.drawRules;
   function placeToast(node) {
     const vh = window.innerHeight || 640;
     const height = node.getBoundingClientRect().height || 44;
-    let need = 14;
+    const tabs = document.querySelector(".tabs");
+    let need = (tabs ? tabs.offsetHeight : 68) + 14;
     const overlay = document.querySelector(".overlay:not([hidden])");
     if (overlay) {
       const sheet = overlay.querySelector(".sheet");
@@ -1368,7 +1369,8 @@ const drawRules = DATA.drawRules;
     { x: 200, y: 1010 }, { x: 390, y: 890 }, { x: 225, y: 720 },
     { x: 430, y: 570 }, { x: 250, y: 400 }, { x: 415, y: 230 }
   ];
-  const ZOOM = 0.72;
+  const ZOOM = 0.62;
+  const INTRO_Z = 0.4;
   const cam = { x: NODES[0].x, y: NODES[0].y, z: ZOOM };
   const camTo = { x: NODES[0].x, y: NODES[0].y, z: ZOOM };
   const marker = { x: NODES[0].x, y: NODES[0].y };
@@ -1385,7 +1387,9 @@ const drawRules = DATA.drawRules;
     const cv = $("#mapCanvas");
     if (!cv) return;
     const node = nodeAt(currentHoleIndex());
-    cam.x = node.x; cam.y = node.y; camTo.x = node.x; camTo.y = node.y;
+    /* open wide on the whole route, then settle on the current stop */
+    cam.x = MAP.w / 2; cam.y = MAP.h / 2; cam.z = INTRO_Z;
+    camTo.x = node.x; camTo.y = node.y; camTo.z = ZOOM;
     marker.x = node.x; marker.y = node.y;
     travelJob = null;
     mapOn = true;
@@ -1456,20 +1460,26 @@ const drawRules = DATA.drawRules;
         ctx.fillRect(x, y, 2, 2);
       }
     }
-    ctx.strokeStyle = "rgba(255,255,255,.045)";
-    ctx.lineWidth = 10;
-    [120, 300, 480, 660].forEach((y) => {
+    ctx.strokeStyle = "rgba(255,255,255,.05)";
+    ctx.lineWidth = 12;
+    [90, 250, 410, 570, 730, 890, 1050].forEach((y, i) => {
       ctx.beginPath();
       ctx.moveTo(-40, y);
-      ctx.lineTo(MAP.w + 40, y + 26);
+      ctx.lineTo(MAP.w + 40, y + (i % 2 ? 22 : -18));
       ctx.stroke();
     });
-    [90, 280, 470].forEach((x) => {
+    [70, 210, 350, 490, 630].forEach((x, i) => {
       ctx.beginPath();
       ctx.moveTo(x, -40);
-      ctx.lineTo(x + 30, MAP.h + 40);
+      ctx.lineTo(x + (i % 2 ? 26 : -20), MAP.h + 40);
       ctx.stroke();
     });
+    ctx.strokeStyle = "rgba(255,255,255,.03)";
+    ctx.lineWidth = 26;
+    ctx.beginPath();
+    ctx.moveTo(-60, 1160);
+    ctx.lineTo(MAP.w + 60, 60);
+    ctx.stroke();
 
     const here = Math.min(DATA.getNight().hole, PUBS.length - 1);
     ctx.lineCap = "round";
@@ -1516,22 +1526,24 @@ const drawRules = DATA.drawRules;
         }
       } else {
         ctx.beginPath();
-        ctx.arc(node.x, node.y, 6, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(255,255,255,.14)";
+        ctx.arc(node.x, node.y, 7, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255,255,255,.10)";
         ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(255,255,255,.22)";
+        ctx.stroke();
       }
 
-      if (unlocked || isNext) {
-        ctx.font = (isHere ? "600 15px " : "500 13px ") + "ui-sans-serif, -apple-system, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "top";
-        ctx.fillStyle = isHere ? "#F2F6FF" : "rgba(242,246,255,.62)";
-        ctx.fillText(PUBS[i].short, node.x, node.y + 22);
-        if (PUBS[i].challenge) {
-          ctx.fillStyle = "rgba(245,196,81,.85)";
-          ctx.font = "500 11px ui-sans-serif, -apple-system, sans-serif";
-          ctx.fillText(PUBS[i].challenge, node.x, node.y + 40);
-        }
+      const labelAlpha = isHere ? 1 : unlocked ? 0.62 : 0.3;
+      ctx.font = (isHere ? "600 15px " : "500 13px ") + "ui-sans-serif, -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = isHere ? "#F2F6FF" : "rgba(242,246,255," + labelAlpha + ")";
+      ctx.fillText(PUBS[i].short, node.x, node.y + 22);
+      if (PUBS[i].challenge) {
+        ctx.fillStyle = "rgba(245,196,81," + (isHere ? 0.85 : 0.35) + ")";
+        ctx.font = "500 11px ui-sans-serif, -apple-system, sans-serif";
+        ctx.fillText(PUBS[i].challenge, node.x, node.y + 40);
       }
     });
 
