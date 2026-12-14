@@ -650,8 +650,8 @@ body::before {
 body.on-landing::after {
   content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
   background:
-    linear-gradient(180deg, rgba(6, 24, 15, .38) 0%, rgba(6, 24, 15, .26) 30%, rgba(6, 24, 15, .74) 60%, rgba(6, 24, 15, .96) 80%, #06180F 95%),
-    url("hero.jpg?v=2") center top / cover no-repeat;
+    linear-gradient(180deg, rgba(6, 24, 15, .93) 0%, rgba(6, 24, 15, .82) 15%, rgba(6, 24, 15, .5) 30%, rgba(6, 24, 15, .26) 46%, rgba(6, 24, 15, .3) 58%, rgba(6, 24, 15, .66) 74%, rgba(6, 24, 15, .94) 88%, #06180F 98%),
+    url("hero.jpg?v=2") center 84% / cover no-repeat;
 }
 body.on-landing .land-name { text-shadow: 0 2px 26px rgba(0, 0, 0, .8), 0 0 2px rgba(0, 0, 0, .9); }
 body.on-landing .land-line { color: #F3E8D6; text-shadow: 0 1px 16px rgba(0, 0, 0, .85); }
