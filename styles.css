@@ -187,3 +187,69 @@ body.in-room #app { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
 .card.players { max-height: 38dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .card.players .row { padding: 9px 0; }
 .screen .card.players + .card { margin-top: 0; }
+
+/* ---------- landing: the group photo, full bleed ---------- */
+body.land #app { max-width: none; padding: 0; }
+.screen.land {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 100dvh;
+  gap: 0;
+  overflow: hidden;
+  background: #221C1B;
+}
+/* On a phone the photo keeps its own shape, full width, sitting on the
+   bottom edge, so nobody in the group is cropped out. The dark above it
+   is the night sky it was shot against. */
+.land-photo {
+  position: absolute;
+  inset: 0;
+  background: #221C1B url("group.jpg") bottom center / 100% auto no-repeat;
+}
+.land-scrim {
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 340px;
+  pointer-events: none;
+  background: linear-gradient(180deg,
+    rgba(6,16,11,0.94) 0%,
+    rgba(6,16,11,0.86) 62%,
+    rgba(6,16,11,0.45) 84%,
+    rgba(6,16,11,0) 100%);
+}
+.land-body {
+  position: relative;
+  padding: calc(env(safe-area-inset-top) + 40px) 22px 0;
+  max-width: 520px;
+}
+.land-body h1 { font-size: 30px; line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 10px; }
+.land-line { font-size: 16px; margin: 0 0 24px; color: rgba(243,247,244,0.84); }
+.land-actions { display: flex; flex-direction: column; gap: 10px; }
+.land-actions button { min-height: 54px; }
+
+@media (min-width: 760px) {
+  .land-photo { background-size: cover; background-position: 50% 100%; }
+  .land-scrim { height: 62%; }
+  .land-body { padding: calc(env(safe-area-inset-top) + 56px) 40px 0; max-width: 560px; }
+  .land-body h1 { font-size: 38px; }
+}
+
+/* mute, top right of the landing and the lobby */
+.mute {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 12px);
+  right: 14px;
+  width: 42px;
+  height: 42px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 17px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  background: rgba(9,25,18,0.62);
+  border: 1px solid rgba(255,255,255,0.22);
+  color: #fff;
+  z-index: 20;
+}

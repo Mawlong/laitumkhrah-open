@@ -163,6 +163,7 @@
   /* ---------------- state ---------------- */
 
   const LS = "uncs-pub-crawl-2026";
+  const MUTE = "uncs-mute";
   const S = {
     view: "land",
     room: null,
@@ -182,8 +183,24 @@
     panel: null,         // 'penalty' | 'bonus'
     penaltyKind: "hand",
     phrase: "Besht",
-    targetTeam: null
+    targetTeam: null,
+    muted: false,
+    tuneOff: false,
+    tuneWasPlaying: false
   };
+
+  /* ---- the carol: starts on the first tap, runs until the game does ---- */
+  const tune = document.getElementById("tune");
+  function tuneOn() {
+    if (!tune || S.muted || S.tuneOff || D.started) return;
+    const p = tune.play();
+    if (p && p.catch) p.catch(function () {});
+  }
+  function tunePause() { if (tune) { try { tune.pause(); } catch (e) {} } }
+  function muteBtn() {
+    return '<button class="mute" data-act="mute" aria-label="' +
+      (S.muted ? "Unmute the music" : "Mute the music") + '">' + (S.muted ? "🔇" : "🔊") + '</button>';
+  }
 
   function saveIdentity() {
     try {
@@ -333,15 +350,17 @@
   }
 
   function viewLand() {
-    return '<div class="screen">' +
-      '<div class="grow"></div>' +
+    return '<div class="screen land">' +
+      '<div class="land-photo" role="img" aria-label="The Uncs in the car, Santa hats on"></div>' +
+      '<div class="land-scrim"></div>' +
+      '<div class="land-body">' +
       '<h1>The Uncs Pub Crawl 2026 🎄</h1>' +
-      '<p>6 bars and an unforgettable night.</p>' +
-      '<p class="label">Let\u2019s drink</p>' +
-      '<div class="stack">' +
+      '<p class="land-line">6 bars and an unforgettable night.</p>' +
+      '<div class="land-actions">' +
       '<button class="primary" data-act="create">Create a room</button>' +
       '<button data-act="goJoin">Join a room</button>' +
       '</div>' +
+      '</div>' + muteBtn() +
       '</div>';
   }
 
@@ -384,8 +403,8 @@
       hostBlock = '<p class="dim">Waiting for the host to start the game.</p>';
     }
 
-    return '<div class="screen">' +
-      '<div class="top"><h2>Lobby 🎅</h2><span class="spacer"></span><span class="pill">Room <b style="margin-left:4px">' + esc(S.room) + '</b></span></div>' +
+    return '<div class="screen">' + muteBtn() +
+      '<div class="top" style="padding-right:54px"><h2>Lobby 🎅</h2><span class="spacer"></span><span class="pill">Room <b style="margin-left:4px">' + esc(S.room) + '</b></span></div>' +
       '<div class="card players"><div class="label">In the room (' + players.length + ')</div><div class="rows">' + rows + '</div></div>' +
       hostBlock +
       '<button class="quiet" data-act="leave">Leave this room</button>' +
@@ -633,6 +652,12 @@
         startSync();
         return;
       }
+      if (name === "mute") {
+        S.muted = !S.muted;
+        try { localStorage.setItem(MUTE, S.muted ? "1" : "0"); } catch (e) {}
+        if (S.muted) tunePause(); else tuneOn();
+        return paint();
+      }
       if (name === "goJoin") { S.view = "join"; S.error = ""; return paint(); }
       if (name === "back") { S.view = "land"; return paint(); }
       if (name === "join") {
@@ -790,7 +815,9 @@
     if (S.error) html = '<div class="warn" style="margin-bottom:12px">' + esc(S.error) + '</div>' + html;
     if (S.busy) html = '<div class="warn" style="margin-bottom:12px">Saving the picture…</div>' + html;
 
+    if (D.started && !S.tuneOff) { S.tuneOff = true; tunePause(); }
     document.body.classList.toggle("in-room", html.indexOf('class="nav"') >= 0);
+    document.body.classList.toggle("land", html.indexOf('class="screen land"') >= 0);
     app.innerHTML = html + '<input type="file" id="shotFile" accept="image/*" capture="environment" class="hide">';
     const f = document.getElementById("shotFile");
     if (f) f.addEventListener("change", onFile);
@@ -853,6 +880,17 @@
   /* ---------------- boot ---------------- */
 
   (async function boot() {
+    try { S.muted = localStorage.getItem(MUTE) === "1"; } catch (e) {}
+    document.addEventListener("pointerdown", function () { tuneOn(); }, true);
+    document.addEventListener("keydown", function () { tuneOn(); }, true);
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) {
+        if (tune && !tune.paused) { S.tuneWasPlaying = true; tunePause(); }
+      } else if (S.tuneWasPlaying) {
+        S.tuneWasPlaying = false;
+        tuneOn();
+      }
+    });
     const params = new URLSearchParams(location.search);
     const shared = (params.get("room") || "").toUpperCase();
     if (loadIdentity() && S.room) {
