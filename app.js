@@ -597,13 +597,8 @@
         '</div>' +
         '<button class="primary' + (full ? " ready" : "") + '" data-act="unlock">Unlock ' + esc(b.name) + '</button>';
     } else if (!exit) {
+      /* the drink had its moment in the reveal; this screen is the selfie step */
       body =
-        '<div class="card in">' +
-        '<div class="label pine">You are in</div>' +
-        '<div class="drinkline"><span class="emoji">' + drinkEmoji(drinkFor(teamId, bar)) + '</span>' +
-        '<span class="drink">' + esc(drinkFor(teamId, bar)) + '</span></div>' +
-        '<p class="small" style="margin:6px 0 0">Your team has to drink</p>' +
-        '</div>' +
         '<div class="card">' +
         '<div class="label">Exit</div>' +
         '<p class="small" style="margin-top:2px">The team selfie is your exit. It moves you on and scores +' + SCORE.bar + '.</p>' +
