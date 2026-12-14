@@ -231,7 +231,7 @@
   function derive() {
     const d = {
       players: [], size: 2, started: false, teams: [], unlocks: {}, skips: {}, exits: [], shots: [],
-      penalties: [], bonuses: [], host: null, ended: false
+      penalties: [], bonuses: [], extras: [], host: null, ended: false
     };
     const seen = {};
     S.rows.forEach((row) => {
@@ -247,6 +247,7 @@
       if (ev.e === "unlock") d.unlocks[ev.team + ":" + ev.bar] = true;
       if (ev.e === "exit") d.exits.push(ev);
       if (ev.e === "shot") d.shots.push(ev);
+      if (ev.e === "photo") d.extras.push(ev);
       if (ev.e === "shot_skip") d.skips[ev.team + ":" + ev.bar] = true;
       if (ev.e === "penalty") d.penalties.push(ev);
       if (ev.e === "penalty_off") d.penalties.forEach((p) => { if (p.id === ev.id) p.removed = true; });
@@ -297,7 +298,7 @@
     return b.drink[idx % b.drink.length];
   }
 
-  let D = { players: [], size: 2, started: false, teams: [], unlocks: {}, skips: {}, exits: [], shots: [], penalties: [], bonuses: [], host: null, ended: false };
+  let D = { players: [], size: 2, started: false, teams: [], unlocks: {}, skips: {}, exits: [], shots: [], penalties: [], bonuses: [], extras: [], host: null, ended: false };
 
   /* ---------------- photo frame ---------------- */
 
@@ -658,6 +659,7 @@
       '<div class="card"><div class="rows">' + list + '</div></div>' +
       lastNote +
       (D.ended ? '<p class="small" style="margin:2px 0 0">The night is over. The photos are still in Photos.</p>' : '') +
+      (D.ended ? '<button class="primary" data-act="leave">Back to the home screen</button>' : '') +
       seg +
       panel +
       endControl +
@@ -727,15 +729,17 @@
     const photos = [];
     D.exits.forEach((e) => photos.push({ url: e.url, bar: e.bar, team: teamNameOf(e.team), label: "selfie" }));
     D.shots.forEach((s) => photos.push({ url: s.url, bar: s.bar, team: teamNameOf(s.team), label: "shot" }));
+    D.extras.forEach((x) => photos.push({ url: x.url, bar: x.bar, team: x.team ? teamNameOf(x.team) : "", label: "photo" }));
     const tiles = photos.map((p) =>
       '<figure><a href="' + esc(p.url) + '" download target="_blank" rel="noopener"><img src="' + esc(p.url) + '" alt="' + esc(BARS[p.bar].name) + '"></a>' +
       '<figcaption>' + esc(BARS[p.bar].name) + ' · ' + esc(p.team) + ' · ' + esc(p.label) + '</figcaption></figure>'
     ).join("");
     return '<div class="screen">' +
       '<div class="top"><h2>Photos 🎄</h2></div>' +
+      '<button class="primary" data-act="photo" data-kind="extra">Take a picture</button>' +
+      '<p class="small" style="margin:-4px 0 0">Straight to the album. No points, no bar.</p>' +
       (photos.length
-        ? '<p class="small">Every picture carries the Uncs Pub Crawl frame. Tap one to save it, or save the lot.</p>' +
-          '<div class="album">' + tiles + '</div>' +
+        ? '<div class="album">' + tiles + '</div>' +
           '<button data-act="saveAll">Save all ' + photos.length + '</button>'
         : '<div class="card"><p style="margin:0">No pictures yet.</p><p class="small" style="margin-top:6px">The selfie at each bar lands here.</p></div>') +
       nav("album") +
@@ -758,7 +762,9 @@
   async function act(name, data) {
     data = data || {};
     S.error = "";
-    if (D.ended && ["unlock", "photo", "skipShot", "nextBar", "goBar", "addPenalty", "addBonus", "undoPenalty", "undoBonus", "endGame"].indexOf(name) >= 0) return paint();
+    const blockedAfterEnd = D.ended && ["unlock", "skipShot", "nextBar", "goBar", "addPenalty", "addBonus", "undoPenalty", "undoBonus", "endGame"].indexOf(name) >= 0;
+    if (blockedAfterEnd) return paint();
+    if (D.ended && name === "photo" && data.kind !== "extra") return paint();
     try {
       if (name === "create") {
         const made = await createRoom();
@@ -843,7 +849,7 @@
       }
       if (name === "photo") {
         const t = S.myTeam;
-        const bar = barIndexFor(D, t.id);
+        const bar = t ? Math.min(barIndexFor(D, t.id), BARS.length - 1) : 0;
         S.pending = { bar: bar, kind: data.kind };
         const input = document.getElementById("shotFile");
         if (input) input.click();
@@ -915,12 +921,17 @@
     paint();
     try {
       const blob = await framePhoto(file, {
-        bar: BARS[job.bar].name,
+        bar: job.kind === "extra" ? "The Uncs" : BARS[job.bar].name,
         stop: job.bar + 1,
         total: BARS.length
       });
       const url = await uploadPhoto(blob);
       S.busy = false;
+      if (job.kind === "extra") {
+        await push({ e: "photo", team: t ? t.id : null, bar: job.bar, url: url, by: S.me.p });
+        S.view = "album";
+        return paint();
+      }
       await push({ e: job.kind === "shot" ? "shot" : "exit", team: t.id, bar: job.bar, url: url, by: S.me.p });
       showBeat(job.bar, job.kind === "shot" ? "+" + SCORE.shot + " for the shot" : "+" + SCORE.bar + " on the board");
     } catch (err) {
