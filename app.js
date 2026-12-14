@@ -1323,6 +1323,7 @@ const drawRules = DATA.drawRules;
     body.innerHTML = html.join("");
     renderPlayerList();
     document.body.classList.toggle("on-landing", !drawn);
+    document.body.classList.toggle("stage-tight", howStage === "room" || howStage === "join");
     if (typed && $("#playerName")) $("#playerName").value = typed;
   }
 

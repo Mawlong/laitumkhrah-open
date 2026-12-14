@@ -830,6 +830,12 @@ body.on-landing .ornaments {
 }
 body.on-landing .ornaments svg { width: 152px; height: 182px; }
 
+/* the room code screen: the code, one pill, nothing else competing */
+body.stage-tight .hero-shot { display: none; }
+body.stage-tight .land-name { font-size: 19px; letter-spacing: -.01em; color: var(--dim-2); font-weight: 700; }
+body.stage-tight .land-line { display: none; }
+body.stage-tight .room-card, body.stage-tight .join-card { margin-top: 12px; }
+
 /* the tree now lives inside the landing card, not behind the page */
 body.on-landing::after { content: none; }
 body.on-landing .chrome { background: linear-gradient(180deg, rgba(5, 20, 13, .92), rgba(5, 20, 13, .2)); }
