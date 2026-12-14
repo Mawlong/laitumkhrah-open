@@ -1284,7 +1284,9 @@
     }
     if (S.reveal) {
       document.body.classList.remove("in-room");
-      app.innerHTML = viewReveal();
+      app.innerHTML = viewReveal() + '<input type="file" id="shotFile" accept="image/*" capture="environment" class="hide">';
+      const rf = document.getElementById("shotFile");
+      if (rf) rf.addEventListener("change", onFile);
       return;
     }
     const focusId = document.activeElement && document.activeElement.id;
