@@ -276,3 +276,50 @@ body.land #app { max-width: none; padding: 0; }
 .slot.mine { border-color: var(--pine); color: var(--pine); }
 .slot.empty { color: var(--dim); font-weight: 400; font-size: 20px; }
 .slots input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; border: 0; padding: 0; background: transparent; color: transparent; caret-color: transparent; }
+
+/* ---------- the route: the map is the game screen ---------- */
+.map { display: flex; flex-direction: column; gap: 8px; }
+.map .tile {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  text-align: left; padding: 12px 14px; border-radius: var(--radius);
+  background: var(--surface); border: 1px solid var(--line);
+}
+.map .tile:disabled { opacity: 1; }
+.map .tile .dot {
+  flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 13px; font-weight: 700;
+  border: 1px solid var(--line-soft); background: var(--bg); color: var(--dim);
+}
+.map .tile .tname { flex: 1 1 auto; font-weight: 700; font-size: 16px; }
+.map .tile .tnote { display: block; font-weight: 400; font-size: 12px; color: var(--dim); margin-top: 2px; }
+.map .tile .tcount { flex: 0 0 auto; font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.map .tile.done { border-color: var(--pine); }
+.map .tile.done .dot { background: var(--pine); border-color: var(--pine); color: #06170F; }
+.map .tile.now { border-color: var(--red); background: var(--surface-2); }
+.map .tile.now .dot { background: var(--red); border-color: var(--red); color: #fff; }
+.map .tile.now .tname { color: var(--ink); }
+.map .tile.next { border-color: var(--pine); }
+.map .tile.next .dot { border-color: var(--pine); color: var(--ink); }
+.map .tile.far { border-color: var(--line-soft); }
+.map .tile.far .tname { color: var(--dim); font-weight: 600; }
+.map .tile.far .dot { color: var(--dim); }
+
+/* the way back from a stop to the route */
+.backlink {
+  align-self: flex-start; background: transparent; border: 0; padding: 0;
+  color: var(--dim); font-size: 14px; min-height: 0;
+}
+
+/* ---------- get ready ---------- */
+.screen.ready { justify-content: center; align-items: center; gap: 10px; }
+.ready-trail { display: flex; gap: 10px; font-size: 18px; }
+.ready-trail span {
+  display: inline-block; opacity: 0.25;
+  animation: readyPop 1.1s ease-in-out infinite;
+}
+@keyframes readyPop {
+  0%, 100% { opacity: 0.25; transform: translateY(0) scale(0.9); }
+  40% { opacity: 1; transform: translateY(-4px) scale(1.15); }
+}
+.ready-h { font-size: 34px; letter-spacing: 0.04em; text-transform: uppercase; margin: 0; }
+.ready-team { font-size: 20px; font-weight: 700; color: var(--pine-soft, #9BD6AE); margin: 0; text-align: center; }

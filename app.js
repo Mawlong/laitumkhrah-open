@@ -377,9 +377,9 @@
 
   function nav(active) {
     return '<div class="nav">' +
-      (D.ended ? ['map', 'board', 'album'] : ['bar', 'map', 'board', 'album']).map((v) =>
+      ['map', 'board', 'album'].map((v) =>
         '<button class="' + (active === v ? 'on' : '') + '" data-act="tab" data-view="' + v + '">' +
-        (v === 'bar' ? 'Bar' : v === 'map' ? 'Map' : v === 'board' ? 'Board' : 'Photos') + '</button>'
+        (v === 'map' ? (D.ended ? 'Map' : 'Bar') : v === 'board' ? 'Board' : 'Photos') + '</button>'
       ).join('') + '</div>';
   }
 
@@ -458,25 +458,6 @@
       '<p class="small" style="margin-top:8px">' + (S.extraTeam == null ? "Pick a team for the odd player out." : "Team " + (S.extraTeam + 1) + " takes the extra player.") + '</p></div>';
   }
 
-  /* where the team is on the route: six stops, locked ones stay dim */
-  function mapStrip(bar) {
-    const n = BARS.length;
-    const pct = bar >= n ? 1 : bar / (n - 1);
-    let dots = "";
-    for (let i = 0; i < n; i++) {
-      const cls = i < bar ? "stop done" : i === bar ? "stop now" : i === bar + 1 ? "stop next" : "stop";
-      dots += '<span class="' + cls + '">' + (i + 1) + '</span>';
-    }
-    return '<div class="map"><span class="route"></span>' +
-      '<span class="route-on" style="width:calc((100% - 26px) * ' + pct + ')"></span>' + dots + '</div>';
-  }
-
-  function mapNote(bar) {
-    if (bar >= BARS.length) return '<p class="small">All six stops done 🎄</p>';
-    const next = BARS[bar + 1];
-    return '<p class="small">' + (next ? 'Next: <b>' + esc(next.name) + '</b>' : 'Last stop of the night.') + '</p>';
-  }
-
   /* the code, whether the player typed the whole thing or only the others */
   function codeFromDraft(draft, letters, idx) {
     const d = (draft || "").toUpperCase().replace(/[^A-Z]/g, "");
@@ -515,7 +496,7 @@
       '<p class="drink">' + b.line + '</p>' +
       '</div>' +
       (b.next ? '<p class="small" style="margin:2px 0 0">Next: ' + esc(b.next) + '</p>' : '') +
-      nav("bar") +
+      nav("map") +
       '</div>';
   }
 
@@ -525,15 +506,16 @@
     const bar = barIndexFor(D, t.id);
     const names = t.members.map((p) => playerName(D, p)).join(", ");
     const head =
-      '<div class="top"><h2>' + esc(t.name) + '</h2></div>' +
-      '<p class="small" style="margin:-8px 0 0">' + esc(names) + '</p>' +
-      mapNote(bar);
+      '<button class="backlink" data-act="tab" data-view="map">‹ The route</button>' +
+      '<div class="top"><h2>' + (bar < BARS.length ? esc(BARS[bar].name) : "The route is done 🎄") + '</h2></div>' +
+      '<p class="small" style="margin:-8px 0 0">Stop ' + Math.min(bar + 1, BARS.length) + ' of ' + BARS.length + ' · ' + esc(t.name) + '</p>' +
+      '<p class="small" style="margin:0">' + esc(names) + '</p>';
 
     if (bar >= BARS.length) {
       return '<div class="screen">' + head +
         '<div class="card"><p style="margin:0;font-weight:700">All six bars done 🎄</p>' +
         '<p class="small" style="margin-top:6px">See where the points landed.</p></div>' +
-        nav("bar") +
+        nav("map") +
         '</div>';
     }
 
@@ -561,8 +543,7 @@
       body =
         '<div class="card">' +
         '<div class="label">Locked</div>' +
-        '<p class="barname">' + esc(b.name) + '</p>' +
-        '<p class="small">Your letter is in. Type the rest in order.</p>' +
+        '<p class="small">Your letter is in. Type the rest, in order.</p>' +
         '<div class="slots" data-act="codeArea">' + slots +
         '<input id="unlockInput" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="' + letters.length + '" value="' + esc(draft) + '" aria-label="The team code">' +
         '</div>' +
@@ -572,7 +553,6 @@
       body =
         '<div class="card in">' +
         '<div class="label pine">You are in</div>' +
-        '<p class="barname">' + esc(b.name) + '</p>' +
         '<p class="drink">' + esc(drinkFor(teamId, bar)) + '</p>' +
         '</div>' +
         '<div class="card">' +
@@ -597,7 +577,7 @@
         '<button class="primary" data-act="nextBar">' + (nextBar ? 'Next bar' : 'See the board') + '</button>';
     }
 
-    return '<div class="screen">' + head + body + nav("bar") + '</div>';
+    return '<div class="screen">' + head + body + nav("map") + '</div>';
   }
 
   /* the progress view: all six stops, what the room has closed, what is next */
@@ -606,34 +586,45 @@
     const mine = t ? barIndexFor(D, t.id) : BARS.length;
     const teams = D.teams;
     const total = teams.length;
+    const roomDone = BARS.filter((b, i) => teams.some((x) => D.exits.some((e) => e.team === x.id && e.bar === i))).length;
     const rows = BARS.map((b, i) => {
       const doneBy = teams.filter((x) => D.exits.some((e) => e.team === x.id && e.bar === i)).length;
-      const reached = i <= mine;
-      const isNow = t && i === mine && mine < BARS.length;
-      const isNext = t && i === mine + 1;
-      const named = reached || isNext || D.ended;
-      const allDone = doneBy >= total && total > 0;
-      const cls = D.ended ? (allDone ? "stop done" : "stop")
-        : allDone ? "stop done" : i === mine ? "stop now" : i === mine + 1 ? "stop next" : "stop";
-      const note = allDone ? "All " + total + " teams done"
-        : D.ended ? (doneBy ? doneBy + " of " + total + " teams done" : "Nobody got there")
-        : isNow ? "You are here"
-        : isNext ? "Next stop"
-        : doneBy ? doneBy + " of " + total + " teams done"
-        : "Nobody yet";
-      return '<div class="row"><span class="' + cls + '" style="flex:0 0 auto;margin-right:10px">' + (i + 1) + '</span>' +
-        '<span class="name">' + (named ? esc(b.name) : "Stop " + (i + 1)) +
-        '<span class="small" style="display:block;font-weight:400">' + esc(note) + '</span></span></div>';
+      const isDone = i < mine;
+      const isNow = i === mine && mine < BARS.length;
+      const isNext = i === mine + 1;
+      const named = isDone || isNow || isNext || D.ended;
+      const cls = isDone ? "tile done" : isNow ? "tile now" : isNext ? "tile next" : "tile far";
+      const note = isDone ? "Closed" : isNow ? "You are here. Tap to go in." : isNext ? "Next stop" : "Fogged over";
+      const name = named ? esc(b.name) : "Stop " + (i + 1);
+      const count = isDone && total ? doneBy + "/" + total : "";
+      return '<button class="' + cls + '" ' + (isNow ? 'data-act="goBar"' : 'disabled') + '>' +
+        '<span class="dot">' + (isDone ? "✓" : (i + 1)) + '</span>' +
+        '<span class="tname">' + name + '<span class="tnote">' + note + '</span></span>' +
+        '<span class="tcount">' + count + '</span>' +
+        '</button>';
     }).join("");
-    const headline = !t ? "The room's route"
-      : mine >= BARS.length ? "All six stops done 🎄"
-      : D.ended ? "Night over · " + barsDone(D, t.id) + " of " + BARS.length + " done"
-      : "Stop " + (mine + 1) + " of " + BARS.length;
+    const line = total
+      ? (mine >= BARS.length ? "All six stops closed 🎄" : "Room: " + roomDone + " of " + BARS.length + " stops reached")
+      : "The room's route";
     return '<div class="screen">' +
       '<div class="top"><h2>The route 🎄</h2></div>' +
-      '<p class="small" style="margin:-8px 0 0">' + esc(headline) + '</p>' +
-      '<div class="card"><div class="rows">' + rows + '</div></div>' +
+      '<p class="small" style="margin:-8px 0 0">' + esc(line) + '</p>' +
+      '<div class="map">' + rows + '</div>' +
+      (mine >= BARS.length ? '<button class="primary" data-act="tab" data-view="board">See the board</button>' : '') +
       nav("map") +
+      '</div>';
+  }
+
+  /* the get-ready beat when the room starts */
+  function viewReady() {
+    const t = S.myTeam;
+    return '<div class="screen ready">' +
+      '<div class="ready-trail">' + BARS.map((b, i) =>
+        '<span style="animation-delay:' + (i * 0.14).toFixed(2) + 's">' + (i === 0 ? "🎄" : "•") + '</span>'
+      ).join("") + '</div>' +
+      '<h1 class="ready-h">Get ready</h1>' +
+      '<p class="ready-team">' + esc(t ? t.name : "Your team") + '</p>' +
+      '<p class="small" style="text-align:center">First stop: <b>' + esc(BARS[0].name) + '</b></p>' +
       '</div>';
   }
 
@@ -875,13 +866,13 @@
         shuffled.slice(0, count * size).forEach((p, i) => { teams[Math.floor(i / size)].members.push(p); });
         shuffled.slice(count * size).forEach((p) => { teams[S.extraTeam || 0].members.push(p); });
         S.panel = null; S.extraTeam = null;
-        S.view = "bar";
+        S.view = "map";
         await push({ e: "start", teams: teams });
         return;
       }
       if (name === "tab") { S.view = data.view; S.panel = null; S.targetTeam = null; return paint(); }
       if (name === "goBar") { S.view = "bar"; return paint(); }
-      if (name === "nextBar") { S.view = "bar"; S.unlockDraft = ""; await pull(true); return; }
+      if (name === "nextBar") { S.view = "map"; S.unlockDraft = ""; await pull(true); return; }
       if (name === "unlock") {
         const t = S.myTeam;
         const bar = barIndexFor(D, t.id);
@@ -996,6 +987,7 @@
     S.beatTimer = setTimeout(function () {
       S.beat = null;
       S.unlockDraft = "";
+      S.view = "map";
       paint();
     }, 1700);
   }
@@ -1005,6 +997,17 @@
   function paint() {
     D = derive();
     S.myTeam = S.me ? teamOf(D, S.me.p) : null;
+    if (D.started && !S.sawStart) {
+      S.sawStart = true;
+      S.ready = true;
+      clearTimeout(S.readyTimer);
+      S.readyTimer = setTimeout(function () { S.ready = false; paint(); }, 2600);
+    }
+    if (S.ready) {
+      document.body.classList.remove("in-room");
+      app.innerHTML = viewReady();
+      return;
+    }
     const focusId = document.activeElement && document.activeElement.id;
     let html = "";
 
@@ -1104,7 +1107,8 @@
       try {
         S.rows = await fetchRows();
         D = derive();
-        S.view = D.started ? (teamOf(D, S.me.p) ? "bar" : "board") : "lobby";
+        S.view = D.started ? (teamOf(D, S.me.p) ? "map" : "board") : "lobby";
+        S.sawStart = D.started;
         startSync();
       } catch (e) {
         S.error = "Could not reach the room. Pull to try again.";
