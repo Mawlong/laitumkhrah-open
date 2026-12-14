@@ -231,7 +231,7 @@
   function derive() {
     const d = {
       players: [], size: 2, started: false, teams: [], unlocks: {}, skips: {}, exits: [], shots: [],
-      penalties: [], bonuses: [], extras: [], host: null, ended: false
+      penalties: [], bonuses: [], extras: [], host: null, ended: false, gone: {}
     };
     const seen = {};
     S.rows.forEach((row) => {
@@ -242,6 +242,7 @@
       if (ev.e === "player") {
         if (!seen[ev.p]) { seen[ev.p] = true; d.players.push({ p: ev.p, n: ev.n }); }
       }
+      if (ev.e === "leave" && ev.p) { d.gone[ev.p] = true; }
       if (ev.e === "settings") d.size = ev.size;
       if (ev.e === "start") { d.started = true; d.teams = ev.teams; }
       if (ev.e === "unlock") d.unlocks[ev.team + ":" + ev.bar] = true;
@@ -254,6 +255,8 @@
       if (ev.e === "bonus") d.bonuses.push(ev);
       if (ev.e === "bonus_off") d.bonuses.forEach((b) => { if (b.id === ev.id) b.removed = true; });
     });
+    d.players = d.players.filter((p) => !d.gone[p.p]);
+    if (d.host && d.gone[d.host]) d.host = d.players.length ? d.players[0].p : null;
     d.penalties = d.penalties.filter((p) => !p.removed);
     d.bonuses = d.bonuses.filter((b) => !b.removed);
     return d;
@@ -298,7 +301,7 @@
     return b.drink[idx % b.drink.length];
   }
 
-  let D = { players: [], size: 2, started: false, teams: [], unlocks: {}, skips: {}, exits: [], shots: [], penalties: [], bonuses: [], extras: [], host: null, ended: false };
+  let D = { players: [], size: 2, started: false, teams: [], unlocks: {}, skips: {}, exits: [], shots: [], penalties: [], bonuses: [], extras: [], host: null, ended: false, gone: {} };
 
   /* ---------------- photo frame ---------------- */
 
@@ -808,6 +811,9 @@
         return;
       }
       if (name === "leave") {
+        if (S.roomId && S.me && !D.started) {
+          try { await push({ e: "leave", p: S.me.p }); } catch (e) {}
+        }
         try { localStorage.removeItem(LS); } catch (e) {}
         S.room = null; S.roomId = null; S.logTeam = null; S.me = null; S.rows = []; S.sig = null;
         S.view = "land"; S.panel = null; S.unlockDraft = "";
