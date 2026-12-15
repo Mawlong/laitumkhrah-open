@@ -6,7 +6,7 @@ Everything a new person needs to run, change and test this thing. Written 15 Dec
 
 - Live app: https://mawlong.github.io/laitumkhrah-open/
 - Promo page (the link to send the group): https://mawlong.github.io/laitumkhrah-open/promo.html
-- Repo: https://github.com/Mawlong/laitumkhrah-open , public, branch `main`
+- Repo: https://github.com/Mawlong/laitumkhrah-open (public, branch `main`)
 - Owner: Leon Mawlong (GitHub account `Mawlong`)
 
 ## How deploy works
